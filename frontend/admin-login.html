@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CareMind — Admin Panel</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        if (localStorage.getItem("caremind_admin") !== "true") {
+            window.location.href = "admin-login.html";
+        }
+    </script>
+</head>
+<body class="bg-[#0b0f17] text-slate-100 min-h-screen font-sans">
+
+    <div id="dashboard" class="max-w-7xl mx-auto p-6 space-y-6">
+
+        <!-- Header -->
+        <header class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
+            <div>
+                <h1 class="text-2xl font-bold text-cyan-400">CareMind Admin Panel</h1>
+                <p class="text-xs text-slate-400">System Health, User Directory & Clinical Audit Logs</p>
+            </div>
+            <div class="flex items-center gap-3">
+                <button onclick="loadAllData()"
+                    class="px-4 py-2 text-sm rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
+                    Refresh Data
+                </button>
+                <button onclick="logout()"
+                    class="px-4 py-2 text-sm rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 transition">
+                    Logout
+                </button>
+            </div>
+        </header>
+
+        <!-- Live Service Health -->
+        <section class="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
+            <h2 class="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-3">Live Backend Services</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="flex items-center justify-between bg-slate-950/60 border border-slate-800 rounded-lg px-4 py-3">
+                    <span class="text-sm font-medium">MongoDB Atlas</span>
+                    <span id="statusMongo" class="text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-400">Checking...</span>
+                </div>
+                <div class="flex items-center justify-between bg-slate-950/60 border border-slate-800 rounded-lg px-4 py-3">
+                    <span class="text-sm font-medium">Python FastAPI (ML + OCR)</span>
+                    <span id="statusPython" class="text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-400">Checking...</span>
+                </div>
+                <div class="flex items-center justify-between bg-slate-950/60 border border-slate-800 rounded-lg px-4 py-3">
+                    <span class="text-sm font-medium">Ollama Local Phi-3</span>
+                    <span id="statusOllama" class="text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-400">Checking...</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Metric Cards -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-5">
+                <p class="text-xs text-slate-400">Registered Users</p>
+                <p id="statUsers" class="text-3xl font-bold text-cyan-400 mt-1">0</p>
+            </div>
+            <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-5">
+                <p class="text-xs text-slate-400">Total Consultations</p>
+                <p id="statSessions" class="text-3xl font-bold text-emerald-400 mt-1">0</p>
+            </div>
+            <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-5">
+                <p class="text-xs text-slate-400">Total Chat Messages</p>
+                <p id="statMessages" class="text-3xl font-bold text-purple-400 mt-1">0</p>
+            </div>
+            <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-5">
+                <p class="text-xs text-slate-400">OCR Reports Scanned</p>
+                <p id="statReports" class="text-3xl font-bold text-amber-400 mt-1">0</p>
+            </div>
+        </section>
+
+        <!-- Tabs -->
+        <div class="flex gap-2 border-b border-slate-800">
+            <button id="tabUsersBtn" onclick="switchTab('users')"
+                class="px-4 py-2.5 text-sm font-semibold border-b-2 border-cyan-400 text-cyan-400">
+                User Management
+            </button>
+            <button id="tabSessionsBtn" onclick="switchTab('sessions')"
+                class="px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200">
+                Consultation Logs
+            </button>
+        </div>
+
+        <!-- USERS TABLE -->
+        <section id="usersSection" class="bg-slate-900/60 border border-slate-800 rounded-xl p-4 space-y-4">
+            <input id="userSearch" type="text" placeholder="Search users by name, email, or condition..."
+                oninput="renderUsers()"
+                class="w-full sm:w-80 px-4 py-2 text-sm rounded-lg bg-slate-950 border border-slate-800 focus:outline-none focus:border-cyan-400" />
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="text-xs uppercase text-slate-400 border-b border-slate-800">
+                        <tr>
+                            <th class="py-3 px-3">Name</th>
+                            <th class="py-3 px-3">Email</th>
+                            <th class="py-3 px-3">Age / Gender</th>
+                            <th class="py-3 px-3">Conditions</th>
+                            <th class="py-3 px-3">Joined</th>
+                            <th class="py-3 px-3 text-right">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="usersTableBody" class="divide-y divide-slate-800/70"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- SESSIONS TABLE -->
+        <section id="sessionsSection" class="hidden bg-slate-900/60 border border-slate-800 rounded-xl p-4">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="text-xs uppercase text-slate-400 border-b border-slate-800">
+                        <tr>
+                            <th class="py-3 px-3">Chat Title</th>
+                            <th class="py-3 px-3">User ID</th>
+                            <th class="py-3 px-3">Messages</th>
+                            <th class="py-3 px-3">Last Updated</th>
+                            <th class="py-3 px-3 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="sessionsTableBody" class="divide-y divide-slate-800/70"></tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <!-- CHAT VIEWER MODAL -->
+    <div id="chatModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-2xl max-h-[80vh] flex flex-col">
+            <div class="flex items-center justify-between p-4 border-b border-slate-800">
+                <h3 id="modalTitle" class="font-bold text-cyan-400">Consultation Log</h3>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-white text-xl">&times;</button>
+            </div>
+            <div id="modalBody" class="p-4 overflow-y-auto space-y-3 text-sm"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = "http://localhost:5000";
+        let allUsers = [];
+        let allSessions = [];
+
+        loadAllData();
+
+        function logout() {
+            localStorage.removeItem("caremind_admin");
+            localStorage.removeItem("caremind_admin_token");
+            window.location.href = "admin-login.html";
+        }
+
+        function setHealthBadge(elementId, isOnline) {
+            const el = document.getElementById(elementId);
+            if (isOnline) {
+                el.textContent = "Online";
+                el.className = "text-xs px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30";
+            } else {
+                el.textContent = "Offline";
+                el.className = "text-xs px-2.5 py-1 rounded-full bg-red-500/15 text-red-400 border border-red-500/30";
+            }
+        }
+
+        async function loadAllData() {
+            try {
+                const [statsRes, usersRes, sessionsRes] = await Promise.all([
+                    fetch(`${API_BASE}/api/admin/stats`),
+                    fetch(`${API_BASE}/api/admin/users`),
+                    fetch(`${API_BASE}/api/admin/sessions`)
+                ]);
+
+                const stats = await statsRes.json();
+                allUsers = await usersRes.json();
+                allSessions = await sessionsRes.json();
+
+                document.getElementById("statUsers").textContent = stats.totalUsers || 0;
+                document.getElementById("statSessions").textContent = stats.totalSessions || 0;
+                document.getElementById("statMessages").textContent = stats.totalMessages || 0;
+                document.getElementById("statReports").textContent = stats.totalReports || 0;
+
+                setHealthBadge("statusMongo", stats.health?.mongoOnline);
+                setHealthBadge("statusPython", stats.health?.pythonOnline);
+                setHealthBadge("statusOllama", stats.health?.ollamaOnline);
+
+                renderUsers();
+                renderSessions();
+            } catch (err) {
+                alert("Cannot connect to Node.js backend on port 5000.");
+            }
+        }
+
+        function renderUsers() {
+            const query = document.getElementById("userSearch").value.toLowerCase();
+            const filtered = allUsers.filter(u =>
+                (u.name || "").toLowerCase().includes(query) ||
+                (u.email || "").toLowerCase().includes(query) ||
+                (u.conditions || "").toLowerCase().includes(query)
+            );
+
+            const tbody = document.getElementById("usersTableBody");
+            tbody.innerHTML = filtered.map(u => `
+                <tr class="hover:bg-slate-800/40">
+                    <td class="py-3 px-3 font-medium">${u.name || "—"}</td>
+                    <td class="py-3 px-3 text-slate-300">${u.email || "—"}</td>
+                    <td class="py-3 px-3 text-slate-400">${u.age || "?"} / ${u.gender || "?"}</td>
+                    <td class="py-3 px-3 text-slate-300">${u.conditions || "None"}</td>
+                    <td class="py-3 px-3 text-slate-400 text-xs">${u.createdAt ? new Date(u.createdAt).toLocaleDateString() : "—"}</td>
+                    <td class="py-3 px-3 text-right">
+                        <button onclick="deleteUser('${u.id}')"
+                            class="text-xs px-3 py-1 rounded bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30">
+                            Delete
+                        </button>
+                    </td>
+                </tr>
+            `).join("") || `<tr><td colspan="6" class="py-6 text-center text-slate-500">No users found.</td></tr>`;
+        }
+
+        function renderSessions() {
+            const tbody = document.getElementById("sessionsTableBody");
+            tbody.innerHTML = allSessions.map((s, idx) => `
+                <tr class="hover:bg-slate-800/40">
+                    <td class="py-3 px-3 font-medium">${s.title || "Untitled"}</td>
+                    <td class="py-3 px-3 text-slate-400 text-xs">${s.userId || "—"}</td>
+                    <td class="py-3 px-3 text-slate-300">${(s.messages || []).length}</td>
+                    <td class="py-3 px-3 text-slate-400 text-xs">${s.updatedAt ? new Date(s.updatedAt).toLocaleString() : "—"}</td>
+                    <td class="py-3 px-3 text-right space-x-2">
+                        <button onclick="viewSession(${idx})"
+                            class="text-xs px-3 py-1 rounded bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/30">
+                            View
+                        </button>
+                        <button onclick="deleteSession('${s.sessionId}')"
+                            class="text-xs px-3 py-1 rounded bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30">
+                            Delete
+                        </button>
+                    </td>
+                </tr>
+            `).join("") || `<tr><td colspan="5" class="py-6 text-center text-slate-500">No consultations found.</td></tr>`;
+        }
+
+        async function deleteUser(userId) {
+            if (!confirm("Delete this user and all their consultation history?")) return;
+            await fetch(`${API_BASE}/api/admin/users/${userId}`, { method: "DELETE" });
+            loadAllData();
+        }
+
+        async function deleteSession(sessionId) {
+            if (!confirm("Delete this consultation session?")) return;
+            await fetch(`${API_BASE}/api/admin/sessions/${sessionId}`, { method: "DELETE" });
+            loadAllData();
+        }
+
+        function viewSession(index) {
+            const session = allSessions[index];
+            document.getElementById("modalTitle").textContent = session.title || "Consultation Log";
+            const body = document.getElementById("modalBody");
+
+            body.innerHTML = (session.messages || []).map(m => `
+                <div class="p-3 rounded-lg border ${m.role === 'user'
+                    ? 'bg-slate-800/70 border-slate-700 ml-6'
+                    : 'bg-emerald-950/30 border-emerald-500/30 mr-6'}">
+                    <p class="text-xs font-bold uppercase mb-1 ${m.role === 'user' ? 'text-cyan-400' : 'text-emerald-400'}">
+                        ${m.role === 'user' ? 'Patient' : 'CareMind AI'}
+                    </p>
+                    <div class="whitespace-pre-wrap text-slate-200">${m.content}</div>
+                </div>
+            `).join("");
+
+            document.getElementById("chatModal").classList.remove("hidden");
+        }
+
+        function closeModal() {
+            document.getElementById("chatModal").classList.add("hidden");
+        }
+
+        function switchTab(tab) {
+            const isUsers = tab === "users";
+            document.getElementById("usersSection").classList.toggle("hidden", !isUsers);
+            document.getElementById("sessionsSection").classList.toggle("hidden", isUsers);
+
+            document.getElementById("tabUsersBtn").className = isUsers
+                ? "px-4 py-2.5 text-sm font-semibold border-b-2 border-cyan-400 text-cyan-400"
+                : "px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200";
+            document.getElementById("tabSessionsBtn").className = !isUsers
+                ? "px-4 py-2.5 text-sm font-semibold border-b-2 border-cyan-400 text-cyan-400"
+                : "px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200";
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+[
+  {
+    "name": "abc",
+    "email": "abc@gmail.com",
+    "password": "abc"
+  },
+  {
+    "id": "user_1785388245904",
+    "name": "Mehul",
+    "email": "mp4775478@gmail.com",
+    "password": "Mehul@2006",
+    "createdAt": "2026-07-30T05:10:45.905Z"
+  },
+  {
+    "id": "user_1785403177745",
+    "name": "abc",
+    "email": "abc@123",
+    "password": "Abc@1234",
+    "createdAt": "2026-07-30T09:19:37.746Z"
+  }
+]

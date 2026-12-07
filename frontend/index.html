@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CareMind AI - Health Companion</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script>
+        const theme = localStorage.getItem('caremind_theme') || 'dark';
+        if (theme === 'dark') document.documentElement.classList.add('dark');
+        
+        function toggleTheme() {
+            if (document.documentElement.classList.contains('dark')) {
+                document.documentElement.classList.remove('dark');
+                localStorage.setItem('caremind_theme', 'light');
+            } else {
+                document.documentElement.classList.add('dark');
+                localStorage.setItem('caremind_theme', 'dark');
+            }
+        }
+
+        tailwind.config = {
+            darkMode: 'class',
+            theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] } } }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
+        .dark ::-webkit-scrollbar-thumb { background: #444746; }
+
+        body { font-family: 'Inter', sans-serif; overflow: hidden; }
+
+        .message-content { line-height: 1.6; }
+        .message-content strong { color: #111827; font-weight: 600; }
+        .dark .message-content strong { color: #fff; }
+        .message-content ul { list-style-type: disc; padding-left: 1.5rem; margin-top: 0.5rem; margin-bottom: 0.5rem; }
+        
+        .typing-dot { animation: typing 1.4s infinite ease-in-out; }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        
+        @keyframes typing {
+            0%, 80%, 100% { transform: scale(0); opacity: 0.5; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
+    </style>
+</head>
+<body class="antialiased bg-gray-50 dark:bg-[#131314] text-gray-900 dark:text-[#E3E3E3] transition-colors duration-300">
+
+<div id="appContainer" class="h-screen w-full flex">
+    
+    <aside id="sidebar" style="width: 288px;" class="bg-white dark:bg-[#1E1F22] border-r border-gray-200 dark:border-[#444746] flex flex-col transition-[width] duration-300 z-30 shrink-0 overflow-hidden relative group">
+        
+        <div class="h-16 flex items-center justify-between px-3 shrink-0 w-72">
+            <div class="flex items-center pl-2 gap-2">
+                <i class="ph-fill ph-sparkle text-blue-600 dark:text-blue-400 text-2xl"></i>
+                <h1 class="font-medium text-[20px] text-gray-900 dark:text-[#e3e3e3] tracking-wide">CareMind</h1>
+            </div>
+            <div class="flex items-center gap-1">
+                <button onclick="toggleTheme()" class="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200 dark:hover:bg-[#282a2c] p-2 rounded-full transition-colors flex items-center justify-center">
+                    <i class="ph ph-sun block dark:hidden text-xl"></i>
+                    <i class="ph ph-moon hidden dark:block text-xl"></i>
+                </button>
+                <button onclick="toggleSidebar()" class="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200 dark:hover:bg-[#282a2c] p-2 rounded-full transition-colors flex items-center justify-center" title="Collapse menu">
+                    <i class="ph ph-sidebar-simple text-2xl"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="p-4 pt-2 shrink-0 w-72">
+            <button onclick="startNewChat()" class="w-full flex items-center gap-3 bg-gray-50 dark:bg-[#131314] hover:bg-gray-200 dark:hover:bg-[#282A2C] border border-gray-300 dark:border-[#444746] text-gray-900 dark:text-white py-2.5 px-4 rounded-full transition-colors font-medium text-sm">
+                <i class="ph ph-plus text-lg"></i> New Chat
+            </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto px-3 py-2 w-72">
+            <h3 class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-3 px-3 mt-2">Recent Consultations</h3>
+            <div id="historyList" class="space-y-1">
+                <div class="text-center text-sm text-gray-400 dark:text-gray-500 py-4 italic" id="emptyHistoryMsg">No recent history</div>
+            </div>
+        </div>
+
+        <div class="p-3 shrink-0 relative mt-auto border-t border-gray-200 dark:border-[#444746] w-72">
+            <div onclick="openProfileModal()" class="flex items-center justify-between p-2 hover:bg-gray-100 dark:hover:bg-[#282A2C] rounded-xl cursor-pointer transition-colors group">
+                <div class="flex items-center gap-3">
+                    <div id="userAvatar" class="w-9 h-9 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 border border-white dark:border-[#444746] flex items-center justify-center text-white font-medium text-base shrink-0 shadow-sm"></div>
+                    <div class="flex flex-col min-w-0">
+                        <span id="sidebarUserName" class="text-sm font-medium text-gray-900 dark:text-white truncate max-w-[130px]">User</span>
+                    </div>
+                </div>
+                <i class="ph ph-gear text-xl text-gray-500 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white transition-colors"></i>
+            </div>
+        </div>
+    </aside>
+
+    <main class="flex-1 flex flex-col bg-gray-50 dark:bg-[#131314] h-screen overflow-hidden relative">
+        
+        <button id="expandSidebarBtn" onclick="toggleSidebar()" class="opacity-0 pointer-events-none absolute top-3 left-4 z-20 p-2.5 bg-white/90 dark:bg-white/10 border border-gray-200 dark:border-white/20 text-gray-800 dark:text-white hover:bg-gray-100 dark:hover:bg-white/20 backdrop-blur-md rounded-xl shadow-lg transition-all duration-300 flex items-center justify-center" title="Expand menu">
+            <i class="ph ph-sidebar-simple text-xl"></i>
+        </button>
+
+        <div id="chatBox" class="flex-1 overflow-y-auto p-4 md:p-8 pt-20 flex flex-col gap-6 scroll-smooth"></div>
+
+        <div class="shrink-0 bg-gray-50 dark:bg-[#131314] pt-2 pb-6 px-4 md:px-8 flex justify-center w-full z-10 border-t border-gray-200 dark:border-white/10 transition-colors">
+            <div class="w-full max-w-3xl">
+                
+                <div id="imagePreviewContainer" class="hidden mb-2 bg-white dark:bg-[#1E1F22] border border-gray-200 dark:border-[#444746] p-2 rounded-xl flex items-center justify-between w-max max-w-full shadow-lg">
+                    <div class="flex items-center gap-3">
+                        <img id="imagePreview" class="h-12 w-12 object-cover rounded-lg border border-gray-200 dark:border-[#444746]" />
+                        <span class="text-xs text-gray-500 dark:text-gray-400">Report attached</span>
+                    </div>
+                    <button onclick="clearImage()" class="ml-4 text-red-500 hover:text-red-600 dark:text-red-400 dark:hover:text-red-300 transition-colors p-1 bg-red-50 dark:bg-red-400/10 rounded-lg">
+                        <i class="ph-fill ph-x text-sm"></i>
+                    </button>
+                </div>
+
+                <div class="bg-white dark:bg-[#1E1F22] border border-gray-300 dark:border-[#444746] rounded-2xl flex items-end p-2 focus-within:border-blue-400 dark:focus-within:border-[#646765] transition-colors shadow-lg">
+                    
+                    <button onclick="openBodyMapModal()" title="Locate Pain" class="p-3 text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-gray-100 dark:hover:bg-[#282A2C] rounded-xl transition-colors shrink-0 mb-1">
+                        <i class="ph-bold ph-user text-xl"></i>
+                    </button>
+
+                    <label for="fileUpload" class="p-3 text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-gray-100 dark:hover:bg-[#282A2C] rounded-xl cursor-pointer transition-colors shrink-0 mb-1 ml-[-8px]">
+                        <i class="ph-bold ph-paperclip text-xl"></i>
+                        <input type="file" id="fileUpload" accept="image/*" class="hidden" onchange="previewImage(event)">
+                    </label>
+
+                    <textarea id="userInput" rows="1" placeholder="Describe symptoms, locate pain, or upload a report..." class="w-full bg-transparent text-gray-900 dark:text-white resize-none outline-none py-3 px-2 max-h-32 min-h-[44px] overflow-y-auto placeholder-gray-500 dark:placeholder-gray-500" onkeydown="handleKeyPress(event)" oninput="autoResizeTextarea(this)"></textarea>
+                    
+                    <button onclick="sendMessage()" id="sendBtnIcon" class="p-3 text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-[#282A2C] rounded-xl transition-colors shrink-0 self-end mb-1">
+                        <i class="ph-fill ph-paper-plane-right text-xl"></i>
+                    </button>
+                </div>
+                <p class="text-center text-[10px] text-gray-500 dark:text-gray-500 mt-2">CareMind AI can make mistakes. Always consult a real doctor.</p>
+            </div>
+        </div>
+
+    </main>
+</div>
+
+<!-- ========================================== -->
+<!-- 1. BIG HEALTH PROFILE MODAL                -->
+<!-- ========================================== -->
+<div id="profileModalBackdrop" class="hidden fixed inset-0 z-50 bg-gray-900/50 dark:bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in" onclick="closeProfileModal(event)">
+    <div class="bg-white dark:bg-[#1E1F22] border border-gray-200 dark:border-[#444746] rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden transition-colors" onclick="event.stopPropagation()">
+        
+        <div class="relative bg-gradient-to-r from-blue-100 via-purple-50 to-white dark:from-blue-600/30 dark:via-purple-600/20 dark:to-transparent p-6 pb-4 border-b border-gray-200 dark:border-[#444746]/60">
+            <button onclick="closeProfileModal()" class="absolute top-4 right-4 p-2 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-white/50 dark:hover:bg-white/10 rounded-full transition-colors">
+                <i class="ph-bold ph-x text-xl"></i>
+            </button>
+
+            <div class="flex items-center gap-4">
+                <div id="modalUserAvatar" class="w-16 h-16 rounded-full bg-gradient-to-tr from-blue-600 to-purple-600 border-2 border-white/50 dark:border-white/20 flex items-center justify-center text-white font-semibold text-2xl shadow-xl shrink-0"></div>
+                <div class="flex flex-col min-w-0">
+                    <h3 id="profileModalName" class="text-xl font-bold text-gray-900 dark:text-white truncate">User</h3>
+                    <div class="flex items-center gap-2 mt-1">
+                        <span id="profileModalId" class="text-xs text-gray-500 dark:text-gray-400 font-mono truncate max-w-[200px]">ID: </span>
+                        <span class="text-[11px] px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-500/10 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-500/30 font-medium">CareMind Member</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="p-6 space-y-6">
+            <div id="profileViewMode" class="space-y-4">
+                <div class="flex items-center justify-between">
+                    <h4 class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Personal Health Vitals</h4>
+                    <button onclick="toggleEditProfile(true)" class="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1">
+                        <i class="ph ph-pencil-simple text-sm"></i> Edit Details
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-gray-50 dark:bg-[#131314] border border-gray-200 dark:border-[#444746]/70 rounded-2xl p-4 flex flex-col">
+                        <span class="text-xs text-gray-500 dark:text-gray-400 mb-1 flex items-center gap-1.5"><i class="ph ph-calendar text-blue-500 dark:text-blue-400"></i> Age</span>
+                        <span id="profileModalAge" class="text-lg font-semibold text-gray-900 dark:text-white">--</span>
+                    </div>
+                    <div class="bg-gray-50 dark:bg-[#131314] border border-gray-200 dark:border-[#444746]/70 rounded-2xl p-4 flex flex-col">
+                        <span class="text-xs text-gray-500 dark:text-gray-400 mb-1 flex items-center gap-1.5"><i class="ph ph-gender-intersex text-purple-500 dark:text-purple-400"></i> Gender</span>
+                        <span id="profileModalGender" class="text-lg font-semibold text-gray-900 dark:text-white">--</span>
+                    </div>
+                </div>
+
+                <div class="bg-gray-50 dark:bg-[#131314] border border-gray-200 dark:border-[#444746]/70 rounded-2xl p-4 flex flex-col">
+                    <span class="text-xs text-gray-500 dark:text-gray-400 mb-1 flex items-center gap-1.5"><i class="ph ph-heartbeat text-rose-500 dark:text-rose-400"></i> Pre-existing Conditions</span>
+                    <span id="profileModalConditions" class="text-sm font-medium text-gray-900 dark:text-white break-words">None</span>
+                </div>
+            </div>
+
+            <div id="profileEditMode" class="hidden space-y-4">
+                <h4 class="text-xs font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400">Update Health Vitals</h4>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1.5">Age</label>
+                        <input type="number" id="editAge" min="1" max="120" class="w-full bg-gray-50 dark:bg-[#131314] border border-gray-200 dark:border-[#444746] rounded-xl px-3.5 py-2.5 text-gray-900 dark:text-white text-sm focus:outline-none focus:border-blue-500 transition-colors">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1.5">Gender</label>
+                        <select id="editGender" class="w-full bg-gray-50 dark:bg-[#131314] border border-gray-200 dark:border-[#444746] rounded-xl px-3.5 py-2.5 text-gray-900 dark:text-white text-sm focus:outline-none focus:border-blue-500 transition-colors">
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1.5">Pre-existing Conditions</label>
+                    <input type="text" id="editConditions" class="w-full bg-gray-50 dark:bg-[#131314] border border-gray-200 dark:border-[#444746] rounded-xl px-3.5 py-2.5 text-gray-900 dark:text-white text-sm focus:outline-none focus:border-blue-500 transition-colors">
+                </div>
+
+                <div class="flex gap-3 pt-2">
+                    <button onclick="toggleEditProfile(false)" class="w-1/2 py-2.5 rounded-xl bg-gray-100 dark:bg-[#282A2C] hover:bg-gray-200 dark:hover:bg-[#343739] text-gray-900 dark:text-white text-sm transition-colors font-medium">Cancel</button>
+                    <button onclick="saveProfile()" id="saveProfileBtn" class="w-1/2 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium transition-colors shadow-lg">Save Changes</button>
+                </div>
+            </div>
+
+            <div class="pt-2 border-t border-gray-200 dark:border-[#444746]/50 flex items-center justify-between">
+                <div class="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400"></span>
+                    <span>AI Context Sync Active</span>
+                </div>
+                <button onclick="logout()" class="flex items-center gap-2 px-4 py-2 text-sm text-red-500 dark:text-red-400 hover:text-red-600 dark:hover:text-white hover:bg-red-50 dark:hover:bg-red-500/20 border border-red-200 dark:border-red-500/30 rounded-xl transition-colors font-medium">
+                    <i class="ph ph-sign-out text-base"></i> Sign Out
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================== -->
+<!-- 2. INTERACTIVE BODY MAP MODAL              -->
+<!-- ========================================== -->
+<div id="bodyMapModal" class="hidden fixed inset-0 z-50 bg-gray-900/50 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in" onclick="closeBodyMapModal()">
+    <div class="bg-white dark:bg-[#1E1F22] border border-gray-200 dark:border-[#444746] rounded-3xl w-full max-w-3xl shadow-2xl overflow-hidden flex flex-col md:flex-row transition-colors" onclick="event.stopPropagation()">
+        
+        <div class="relative p-6 flex flex-col items-center bg-gray-50 dark:bg-[#131314] w-full md:w-1/2 border-b md:border-b-0 md:border-r border-gray-200 dark:border-[#444746]/60 transition-colors">
+            <h3 class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-6">Tap Area of Pain</h3>
+            
+            <div id="bodyMapContainer" class="relative w-72 h-[480px] bg-white rounded-2xl p-2 shadow-inner border border-gray-200 dark:border-[#444746]"></div>
+        </div>
+
+        <div class="p-8 w-full md:w-1/2 flex flex-col justify-center">
+            <div class="flex justify-between items-start mb-6">
+                <div>
+                    <h3 class="text-2xl font-bold text-gray-900 dark:text-white">Symptom Details</h3>
+                    <p id="selectedPartLabel" class="text-sm text-blue-600 dark:text-blue-400 mt-1 font-medium transition-colors">Select a point on the body first</p>
+                </div>
+                <button onclick="closeBodyMapModal()" class="text-gray-400 hover:text-gray-900 dark:text-gray-500 dark:hover:text-white transition-colors p-1">
+                    <i class="ph-bold ph-x text-xl"></i>
+                </button>
+            </div>
+
+            <div id="painControls" class="opacity-30 pointer-events-none transition-all duration-300">
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3 flex justify-between">
+                    Pain Intensity 
+                    <span><span id="painValueLabel" class="text-red-500 dark:text-red-400 font-bold text-lg">5</span><span class="text-xs text-gray-400 dark:text-gray-500">/10</span></span>
+                </label>
+                <input type="range" id="painSlider" min="1" max="10" value="5" oninput="updatePainLabel(this.value)" class="w-full mb-8 h-2 bg-gray-200 dark:bg-[#131314] rounded-lg appearance-none cursor-pointer accent-red-500 border border-gray-300 dark:border-[#444746]">
+
+                <label class="block text-sm font-medium text-gray-600 dark:text-gray-400 mb-3">How does it feel?</label>
+                <div class="grid grid-cols-2 gap-2 mb-8">
+                    <button type="button" onclick="selectPainType('Sharp', this)" class="pain-type-btn bg-gray-50 dark:bg-[#131314] border border-gray-200 dark:border-[#444746] rounded-xl py-2.5 text-xs text-gray-900 dark:text-white hover:border-red-500 transition-colors">Sharp / Stabbing</button>
+                    <button type="button" onclick="selectPainType('Dull', this)" class="pain-type-btn bg-gray-50 dark:bg-[#131314] border border-gray-200 dark:border-[#444746] rounded-xl py-2.5 text-xs text-gray-900 dark:text-white hover:border-red-500 transition-colors">Dull / Aching</button>
+                    <button type="button" onclick="selectPainType('Throbbing', this)" class="pain-type-btn bg-gray-50 dark:bg-[#131314] border border-gray-200 dark:border-[#444746] rounded-xl py-2.5 text-xs text-gray-900 dark:text-white hover:border-red-500 transition-colors">Throbbing</button>
+                    <button type="button" onclick="selectPainType('Burning', this)" class="pain-type-btn bg-gray-50 dark:bg-[#131314] border border-gray-200 dark:border-[#444746] rounded-xl py-2.5 text-xs text-gray-900 dark:text-white hover:border-red-500 transition-colors">Burning</button>
+                </div>
+
+                <button onclick="sendPainReport()" class="w-full py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-medium transition-colors shadow-[0_0_15px_rgba(220,38,38,0.3)] flex items-center justify-center gap-2">
+                    <i class="ph-bold ph-paper-plane-right text-lg"></i> Send to CareMind
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Full-Screen Image Lightbox Modal -->
+<div id="imageModal" class="hidden fixed inset-0 z-50 bg-gray-900/50 dark:bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 cursor-zoom-out" onclick="closeImageModal()">
+    <img id="modalImage" class="max-w-full max-h-[90vh] rounded-lg object-contain shadow-2xl cursor-default" src="" alt="Full size report" onclick="event.stopPropagation()">
+    <button class="absolute top-6 right-6 text-white hover:text-gray-300 p-2 bg-black/50 hover:bg-black/80 rounded-full transition-colors" onclick="closeImageModal()">
+        <i class="ph-bold ph-x text-2xl"></i>
+    </button>
+</div>
+
+<script>
+    const API_BASE_URL = "http://localhost:5000/api";
+    
+    const USER_ID = localStorage.getItem('caremind_user_id');
+    if (!USER_ID) window.location.href = 'auth.html';
+    
+    let chatHistory = []; 
+    let currentSessionId = localStorage.getItem('caremind_session_id');
+    let isWaitingForAI = false;
+
+    function sanitizeVal(val, defaultText = 'Not set') {
+        if (!val || val === 'undefined' || val === 'null' || val.trim() === '') return defaultText;
+        return val;
+    }
+
+    window.onload = async () => {
+        const userName = sanitizeVal(localStorage.getItem('caremind_user_name'), 'User');
+        const userId = localStorage.getItem('caremind_user_id') || 'local_user';
+        const initial = userName.charAt(0).toUpperCase();
+
+        document.getElementById('sidebarUserName').innerText = userName;
+        document.getElementById('userAvatar').innerText = initial;
+        
+        document.getElementById('profileModalName').innerText = userName;
+        document.getElementById('profileModalId').innerText = `ID: ${userId}`;
+        document.getElementById('modalUserAvatar').innerText = initial;
+
+        loadProfileData();
+        renderInitialGreeting();
+
+        await fetchSidebarHistory();
+        if (currentSessionId) {
+            loadSession(currentSessionId);
+        } else {
+            startNewChat();
+        }
+    };
+
+    let selectedBodyPart = "";
+    let selectedPainType = "";
+
+    function renderBodyMap() {
+        const gender = localStorage.getItem('caremind_user_gender');
+        const container = document.getElementById('bodyMapContainer');
+        let imgSrc = 'Man-image.jpeg';
+        let hotspotsHtml = '';
+
+        const baseClass = "absolute -translate-x-1/2 w-5 h-5 bg-green-700/90 rounded-full shadow-[0_0_10px_rgba(21,128,61,0.9)] hover:scale-125 hover:bg-green-500 transition-all cursor-pointer border-2 border-white/70 z-10";
+
+        if (gender === 'Female') {
+            imgSrc = 'body_female_muscular.jpg.jpeg';
+            hotspotsHtml = `
+                <button onclick="selectPart('Head')" class="${baseClass} top-[8%] left-[50%]" title="Head"></button>
+                <button onclick="selectPart('Neck')" class="${baseClass} top-[18%] left-[50%]" title="Neck"></button>
+                <button onclick="selectPart('Chest')" class="${baseClass} top-[28%] left-[50%]" title="Chest"></button>
+                <button onclick="selectPart('Abdomen')" class="${baseClass} top-[42%] left-[50%]" title="Abdomen"></button>
+                <button onclick="selectPart('Right Breast')" class="${baseClass} top-[28%] left-[37%]" title="Right Breast"></button>
+                <button onclick="selectPart('Left Breast')" class="${baseClass} top-[28%] left-[63%]" title="Left Breast"></button>
+                <button onclick="selectPart('Right Shoulder')" class="${baseClass} top-[26%] left-[24%]" title="Right Shoulder"></button>
+                <button onclick="selectPart('Left Shoulder')" class="${baseClass} top-[26%] left-[76%]" title="Left Shoulder"></button>
+                <button onclick="selectPart('Right Elbow')" class="${baseClass} top-[43%] left-[17%]" title="Right Elbow"></button>
+                <button onclick="selectPart('Left Elbow')" class="${baseClass} top-[43%] left-[83%]" title="Left Elbow"></button>
+                <button onclick="selectPart('Right Palm')" class="${baseClass} top-[55%] left-[13%]" title="Right Palm"></button>
+                <button onclick="selectPart('Left Palm')" class="${baseClass} top-[55%] left-[87%]" title="Left Palm"></button>
+                <button onclick="selectPart('Right Hip')" class="${baseClass} top-[47%] left-[35%]" title="Right Hip"></button>
+                <button onclick="selectPart('Left Hip')" class="${baseClass} top-[47%] left-[65%]" title="Left Hip"></button>
+                <button onclick="selectPart('Right Knee')" class="${baseClass} top-[68%] left-[36%]" title="Right Knee"></button>
+                <button onclick="selectPart('Left Knee')" class="${baseClass} top-[68%] left-[64%]" title="Left Knee"></button>
+                <button onclick="selectPart('Right Ankle')" class="${baseClass} top-[88%] left-[40%]" title="Right Ankle"></button>
+                <button onclick="selectPart('Left Ankle')" class="${baseClass} top-[88%] left-[60%]" title="Left Ankle"></button>
+            `;
+        } else {
+            imgSrc = 'Man-image.jpeg';
+            hotspotsHtml = `
+                <button onclick="selectPart('Head')" class="${baseClass} top-[8%] left-[50%]" title="Head"></button>
+                <button onclick="selectPart('Neck')" class="${baseClass} top-[18%] left-[50%]" title="Neck"></button>
+                <button onclick="selectPart('Chest')" class="${baseClass} top-[28%] left-[50%]" title="Chest"></button>
+                <button onclick="selectPart('Abdomen')" class="${baseClass} top-[42%] left-[50%]" title="Abdomen"></button>
+                <button onclick="selectPart('Right Shoulder')" class="${baseClass} top-[26%] left-[28%]" title="Right Shoulder"></button>
+                <button onclick="selectPart('Left Shoulder')" class="${baseClass} top-[26%] left-[72%]" title="Left Shoulder"></button>
+                <button onclick="selectPart('Right Elbow')" class="${baseClass} top-[42%] left-[19%]" title="Right Elbow"></button>
+                <button onclick="selectPart('Left Elbow')" class="${baseClass} top-[42%] left-[81%]" title="Left Elbow"></button>
+                <button onclick="selectPart('Right Palm')" class="${baseClass} top-[56%] left-[14%]" title="Right Palm"></button>
+                <button onclick="selectPart('Left Palm')" class="${baseClass} top-[56%] left-[86%]" title="Left Palm"></button>
+                <button onclick="selectPart('Right Hip')" class="${baseClass} top-[48%] left-[37%]" title="Right Hip"></button>
+                <button onclick="selectPart('Left Hip')" class="${baseClass} top-[48%] left-[63%]" title="Left Hip"></button>
+                <button onclick="selectPart('Right Knee')" class="${baseClass} top-[72%] left-[35%]" title="Right Knee"></button>
+                <button onclick="selectPart('Left Knee')" class="${baseClass} top-[72%] left-[65%]" title="Left Knee"></button>
+                <button onclick="selectPart('Right Ankle')" class="${baseClass} top-[92%] left-[40%]" title="Right Ankle"></button>
+                <button onclick="selectPart('Left Ankle')" class="${baseClass} top-[92%] left-[60%]" title="Left Ankle"></button>
+            `;
+        }
+
+        container.innerHTML = `
+            <img src="${imgSrc}" class="w-full h-full object-contain pointer-events-none transition-all duration-300 rounded-xl" alt="Body Map">
+            ${hotspotsHtml}
+        `;
+    }
+
+    function openBodyMapModal() {
+        renderBodyMap();
+        document.getElementById('bodyMapModal').classList.remove('hidden');
+        resetBodyMap();
+    }
+
+    function closeBodyMapModal() {
+        document.getElementById('bodyMapModal').classList.add('hidden');
+    }
+
+    function selectPart(partName) {
+        selectedBodyPart = partName;
+        const label = document.getElementById('selectedPartLabel');
+        label.innerText = `Selected Area: ${partName}`;
+        label.classList.replace('text-blue-600', 'text-gray-900');
+        label.classList.replace('dark:text-blue-400', 'dark:text-white');
+        label.classList.add('text-lg');
+        
+        document.getElementById('painControls').classList.remove('opacity-30', 'pointer-events-none');
+    }
+
+    function updatePainLabel(val) {
+        document.getElementById('painValueLabel').innerText = val;
+    }
+
+    function selectPainType(type, btnElement) {
+        selectedPainType = type;
+        document.querySelectorAll('.pain-type-btn').forEach(btn => {
+            btn.classList.remove('bg-red-50', 'dark:bg-red-500/20', 'border-red-500', 'text-red-600', 'dark:text-red-400');
+            btn.classList.add('bg-gray-50', 'dark:bg-[#131314]', 'border-gray-200', 'dark:border-[#444746]', 'text-gray-900', 'dark:text-white');
+        });
+        btnElement.classList.remove('bg-gray-50', 'dark:bg-[#131314]', 'border-gray-200', 'dark:border-[#444746]', 'text-gray-900', 'dark:text-white');
+        btnElement.classList.add('bg-red-50', 'dark:bg-red-500/20', 'border-red-500', 'text-red-600', 'dark:text-red-400');
+    }
+
+    function resetBodyMap() {
+        selectedBodyPart = "";
+        selectedPainType = "";
+        const label = document.getElementById('selectedPartLabel');
+        label.innerText = "Select a point on the body first";
+        label.classList.replace('text-gray-900', 'text-blue-600');
+        label.classList.replace('dark:text-white', 'dark:text-blue-400');
+        label.classList.remove('text-lg');
+        
+        document.getElementById('painControls').classList.add('opacity-30', 'pointer-events-none');
+        document.getElementById('painSlider').value = 5;
+        updatePainLabel(5);
+
+        document.querySelectorAll('.pain-type-btn').forEach(btn => {
+            btn.classList.remove('bg-red-50', 'dark:bg-red-500/20', 'border-red-500', 'text-red-600', 'dark:text-red-400');
+            btn.classList.add('bg-gray-50', 'dark:bg-[#131314]', 'border-gray-200', 'dark:border-[#444746]', 'text-gray-900', 'dark:text-white');
+        });
+    }
+
+    function sendPainReport() {
+        if (!selectedBodyPart) return;
+        const painLevel = document.getElementById('painSlider').value;
+        
+        let msg = `I am experiencing pain in my ${selectedBodyPart}. The pain level is ${painLevel}/10.`;
+        if (selectedPainType) {
+            msg += ` It feels like a ${selectedPainType.toLowerCase()} pain.`;
+        }
+        
+        closeBodyMapModal();
+        document.getElementById('userInput').value = msg;
+        sendMessage(); 
+    }
+
+    function loadProfileData() {
+        const userAge = localStorage.getItem('caremind_user_age');
+        const userGender = localStorage.getItem('caremind_user_gender');
+        const userCond = localStorage.getItem('caremind_user_conditions');
+        
+        document.getElementById('profileModalAge').innerText = sanitizeVal(userAge, '--');
+        document.getElementById('profileModalGender').innerText = sanitizeVal(userGender, '--');
+        document.getElementById('profileModalConditions').innerText = sanitizeVal(userCond, 'None');
+    }
+
+    function openProfileModal() {
+        loadProfileData();
+        toggleEditProfile(false);
+        document.getElementById('profileModalBackdrop').classList.remove('hidden');
+    }
+
+    function closeProfileModal() {
+        document.getElementById('profileModalBackdrop').classList.add('hidden');
+    }
+
+    function toggleEditProfile(isEditing) {
+        if (isEditing) {
+            document.getElementById('profileViewMode').classList.add('hidden');
+            document.getElementById('profileEditMode').classList.remove('hidden');
+            
+            const rawAge = localStorage.getItem('caremind_user_age');
+            const rawGender = localStorage.getItem('caremind_user_gender');
+            const rawCond = localStorage.getItem('caremind_user_conditions');
+
+            document.getElementById('editAge').value = (rawAge && rawAge !== 'undefined' && rawAge !== 'null') ? rawAge : '';
+            document.getElementById('editGender').value = (rawGender && rawGender !== 'undefined' && rawGender !== 'null') ? rawGender : 'Male';
+            document.getElementById('editConditions').value = (rawCond && rawCond !== 'undefined' && rawCond !== 'null') ? rawCond : 'None';
+        } else {
+            document.getElementById('profileViewMode').classList.remove('hidden');
+            document.getElementById('profileEditMode').classList.add('hidden');
+        }
+    }
+
+    async function saveProfile() {
+        const saveBtn = document.getElementById('saveProfileBtn');
+        saveBtn.innerText = "Saving...";
+        saveBtn.disabled = true;
+
+        const age = document.getElementById('editAge').value;
+        const gender = document.getElementById('editGender').value;
+        const conditions = document.getElementById('editConditions').value || 'None';
+
+        try {
+            const response = await fetch(`${API_BASE_URL}/update-profile`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ userId: USER_ID, age, gender, conditions })
+            });
+            const data = await response.json();
+            
+            if (data.success) {
+                localStorage.setItem('caremind_user_age', data.age);
+                localStorage.setItem('caremind_user_gender', data.gender);
+                localStorage.setItem('caremind_user_conditions', data.conditions);
+                
+                loadProfileData();
+                saveBtn.innerText = "Saved!";
+                saveBtn.classList.replace('bg-blue-600', 'bg-emerald-600');
+                
+                setTimeout(() => {
+                    toggleEditProfile(false);
+                    saveBtn.innerText = "Save Changes";
+                    saveBtn.classList.replace('bg-emerald-600', 'bg-blue-600');
+                    saveBtn.disabled = false;
+                }, 800);
+            }
+        } catch (error) {
+            saveBtn.innerText = "Failed";
+            setTimeout(() => { saveBtn.innerText = "Save Changes"; saveBtn.disabled = false; }, 2000);
+        }
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            closeProfileModal();
+            closeImageModal();
+            closeBodyMapModal();
+        }
+    });
+
+    function toggleSidebar() {
+        const sidebar = document.getElementById('sidebar');
+        const expandBtn = document.getElementById('expandSidebarBtn');
+        
+        if (sidebar.style.width === '0px') {
+            sidebar.style.width = '288px';
+            sidebar.classList.add('border-r');
+            expandBtn.classList.replace('opacity-100', 'opacity-0');
+            expandBtn.classList.replace('pointer-events-auto', 'pointer-events-none');
+        } else {
+            sidebar.style.width = '0px';
+            sidebar.classList.remove('border-r');
+            expandBtn.classList.replace('opacity-0', 'opacity-100');
+            expandBtn.classList.replace('pointer-events-none', 'pointer-events-auto');
+        }
+    }
+
+    function logout() {
+        const savedTheme = localStorage.getItem('caremind_theme');
+        localStorage.clear();
+        if (savedTheme) {
+            localStorage.setItem('caremind_theme', savedTheme);
+        }
+        window.location.href = 'auth.html';
+    }
+
+    function autoResizeTextarea(element) {
+        element.style.height = 'auto';
+        element.style.height = (element.scrollHeight) + 'px';
+    }
+
+    function scrollToBottom() {
+        const chatBox = document.getElementById("chatBox");
+        setTimeout(() => { chatBox.scrollTop = chatBox.scrollHeight; }, 100);
+    }
+
+    function openImageModal(src) {
+        const modal = document.getElementById('imageModal');
+        document.getElementById('modalImage').src = src;
+        modal.classList.remove('hidden');
+    }
+
+    function closeImageModal() {
+        document.getElementById('imageModal').classList.add('hidden');
+    }
+
+    function renderInitialGreeting() {
+        const chatBox = document.getElementById("chatBox");
+        const userName = sanitizeVal(localStorage.getItem('caremind_user_name'), 'there');
+        chatBox.innerHTML = `
+            <div class="flex gap-4 max-w-3xl mx-auto w-full animate-fade-in">
+                <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-500 to-purple-600 flex-shrink-0 flex items-center justify-center text-white mt-1">
+                    <i class="ph-fill ph-sparkle text-sm"></i>
+                </div>
+                <div class="flex flex-col gap-1">
+                    <span class="text-sm font-medium text-blue-600 dark:text-blue-400">CareMind AI</span>
+                    <div class="text-gray-900 dark:text-gray-100 message-content">
+                        Hello ${userName}! I'm your AI health companion. How are you feeling today? Please describe your symptoms or upload a medical report.
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    function startNewChat() {
+        if(isWaitingForAI) return; 
+        chatHistory = [];
+        currentSessionId = Date.now().toString();
+        localStorage.setItem('caremind_session_id', currentSessionId);
+        document.getElementById("userInput").value = '';
+        clearImage();
+        renderInitialGreeting();
+    }
+
+    async function fetchSidebarHistory() {
+        const historyList = document.getElementById("historyList");
+        const emptyMsg = document.getElementById("emptyHistoryMsg");
+        
+        try {
+            const response = await fetch(`${API_BASE_URL}/history/${USER_ID}`);
+            const sessions = await response.json();
+            
+            Array.from(historyList.children).forEach(child => {
+                if (child.id !== 'emptyHistoryMsg') historyList.removeChild(child);
+            });
+
+            if (sessions.length === 0) {
+                emptyMsg.classList.remove("hidden"); return;
+            }
+
+            emptyMsg.classList.add("hidden");
+
+            sessions.forEach(session => {
+                const date = new Date(session.updatedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                const historyItem = document.createElement("div");
+                
+                const isActiveClass = session.sessionId === currentSessionId 
+                    ? 'bg-gray-200 dark:bg-[#282A2C] border-gray-300 dark:border-[#444746]' 
+                    : 'border-transparent hover:bg-gray-200 dark:hover:bg-[#282A2C] hover:border-gray-300 dark:hover:border-[#444746]/50';
+                
+                const textClass = session.sessionId === currentSessionId
+                    ? 'text-gray-900 dark:text-white font-semibold'
+                    : 'text-gray-700 dark:text-gray-300 font-medium group-hover:text-gray-900 dark:group-hover:text-white';
+
+                historyItem.className = `p-3 rounded-xl cursor-pointer transition-colors group flex flex-col gap-1 border ${isActiveClass}`;
+                historyItem.onclick = () => { if(!isWaitingForAI) loadSession(session.sessionId); };
+                
+                historyItem.innerHTML = `
+                    <div class="flex justify-between items-center w-full">
+                        <span class="text-sm truncate transition-colors ${textClass}">${session.title}</span>
+                        <div class="flex items-center gap-1">
+                            <span class="text-[10px] text-gray-500 dark:text-gray-400 whitespace-nowrap">${date}</span>
+                            <button onclick="deleteSession(event, '${session.sessionId}')" class="text-gray-400 dark:text-gray-500 hover:text-red-600 dark:hover:text-red-400 transition-opacity opacity-0 group-hover:opacity-100 p-1 rounded-md hover:bg-gray-300 dark:hover:bg-[#131314]">
+                                <i class="ph ph-trash text-sm"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                historyList.appendChild(historyItem);
+            });
+        } catch (error) { console.error("Failed to load history:", error); }
+    }
+
+    async function deleteSession(event, sessionId) {
+        event.stopPropagation(); 
+        if (!confirm("Are you sure you want to delete this consultation?")) return;
+
+        try {
+            const response = await fetch(`${API_BASE_URL}/history/${USER_ID}/${sessionId}`, { method: 'DELETE' });
+            if (response.ok) {
+                if (currentSessionId === sessionId) {
+                    startNewChat();
+                }
+                fetchSidebarHistory(); 
+            }
+        } catch (error) {
+            console.error("Error deleting session:", error);
+        }
+    }
+
+    async function loadSession(sessionId) {
+        if(isWaitingForAI) return; 
+        try {
+            const response = await fetch(`${API_BASE_URL}/history/${USER_ID}/${sessionId}`);
+            if (!response.ok) throw new Error("Session not found");
+            
+            const sessionData = await response.json();
+            currentSessionId = sessionId;
+            localStorage.setItem('caremind_session_id', currentSessionId);
+            chatHistory = sessionData.messages || [];
+
+            document.getElementById("chatBox").innerHTML = ''; 
+            clearImage();
+            
+            if (chatHistory.length === 0) {
+                renderInitialGreeting();
+            } else {
+                chatHistory.forEach(msg => {
+                    const formattedContent = msg.role === 'assistant' ? parseMarkdown(msg.content) : msg.content;
+                    addMessage(formattedContent, msg.role);
+                });
+            }
+            fetchSidebarHistory(); 
+        } catch (error) {
+            console.error("Error loading session:", error);
+            startNewChat();
+        }
+    }
+
+    function parseMarkdown(text) {
+        if (!text) return "";
+        
+        let formatted = text
+            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+            .replace(/\*(.*?)\*/g, '$1')
+            .replace(/\n/g, '<br>')
+            .replace(/- /g, '&bull; ');
+
+        if (formatted.includes('💊')) {
+            formatted = formatted.replace(
+                /(💊.*?)(?=(<br><br><strong>Follow-up|<strong>Follow-up|<br><strong>Follow-up|$))/is,
+                `<div class="my-4 p-4 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-red-950 dark:text-emerald-100 shadow-sm">
+                    <div class="flex items-center gap-2 font-bold text-emerald dark:text-emerald-400 mb-2 border-b border-emerald-200 dark:border-emerald-500/20 pb-2">
+                         Pharmacological Recommendation
+                    </div>
+                    <div class="text-sm leading-relaxed">
+                        $1
+                    </div>
+                </div>`
+            );
+            
+            formatted = formatted.replace('💊 <strong>Recommended Medication:</strong><br>', '');
+        }
+
+        return formatted;
+    }
+
+    let selectedImageBase64 = null;
+
+    function previewImage(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            selectedImageBase64 = e.target.result;
+            document.getElementById('imagePreview').src = selectedImageBase64;
+            document.getElementById('imagePreviewContainer').classList.remove('hidden');
+            document.getElementById('userInput').placeholder = "Add an optional message...";
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function clearImage() {
+        selectedImageBase64 = null;
+        document.getElementById('fileUpload').value = "";
+        document.getElementById('imagePreviewContainer').classList.add('hidden');
+        document.getElementById('userInput').placeholder = "Describe symptoms, locate pain, or upload a report...";
+    }
+
+    async function sendMessage() {
+        if (isWaitingForAI) return; 
+
+        const inputField = document.getElementById("userInput");
+        const message = inputField.value.trim();
+        const sendBtnIcon = document.getElementById("sendBtnIcon");
+
+        if (!message && !selectedImageBase64) return;
+
+        isWaitingForAI = true;
+        sendBtnIcon.classList.add("opacity-50", "cursor-not-allowed");
+
+        inputField.value = "";
+        inputField.style.height = 'auto';
+
+        if (chatHistory.length === 0) {
+            document.getElementById("chatBox").innerHTML = ''; 
+        }
+
+        if (selectedImageBase64) {
+            const userMsgText = message ? message : "Uploaded a medical report for analysis.";
+            
+            const userBubbleHtml = `
+                <div class="flex flex-col gap-3 w-full">
+                    <img src="${selectedImageBase64}" class="max-w-[280px] max-h-[280px] rounded-xl object-cover cursor-zoom-in hover:opacity-90 transition-opacity border border-gray-200 dark:border-[#444746] shadow-md" onclick="openImageModal(this.src)">
+                    <span>${userMsgText}</span>
+                </div>
+            `;
+            
+            addMessage(userBubbleHtml, "user");
+            showLoading(true, "CareMind is reading the report...");
+            
+            const imageToSend = selectedImageBase64;
+            clearImage();
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/analyze-report`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ imageBase64: imageToSend, userId: USER_ID, sessionId: currentSessionId, message: userMsgText })
+                });
+
+                if (!response.ok) throw new Error("Backend offline");
+                const data = await response.json();
+                
+                if (data.reply) {
+                    const formattedReply = parseMarkdown(data.reply);
+                    addMessage(formattedReply, "assistant");
+                    chatHistory.push({ role: "user", content: userBubbleHtml });
+                    chatHistory.push({ role: "assistant", content: data.reply });
+                    fetchSidebarHistory(); 
+                }
+            } catch (error) {
+                addMessage("<span class='text-red-500 dark:text-red-400'><i class='ph-fill ph-warning-circle'></i> Connection error.</span>", "assistant");
+            } finally {
+                showLoading(false);
+                isWaitingForAI = false;
+                sendBtnIcon.classList.remove("opacity-50", "cursor-not-allowed");
+            }
+            return; 
+        }
+
+        addMessage(message, "user");
+        showLoading(true, "CareMind is analyzing...");
+        chatHistory.push({ role: "user", content: message });
+
+        try {
+            const response = await fetch(`${API_BASE_URL}/chat`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ chatHistory: chatHistory, userId: USER_ID, sessionId: currentSessionId })
+            });
+
+            if (!response.ok) throw new Error("Backend offline");
+            const data = await response.json();
+            
+            if (data.reply) {
+                const formattedReply = parseMarkdown(data.reply);
+                addMessage(formattedReply, "assistant");
+                chatHistory.push({ role: "assistant", content: data.reply });
+                fetchSidebarHistory(); 
+            }
+        } catch (error) {
+            addMessage("<span class='text-red-500 dark:text-red-400'><i class='ph-fill ph-warning-circle'></i> Connection error.</span>", "assistant");
+        } finally {
+            showLoading(false);
+            isWaitingForAI = false;
+            sendBtnIcon.classList.remove("opacity-50", "cursor-not-allowed");
+        }
+    }
+
+    function showLoading(show, text = "Analyzing...") {
+        const chatBox = document.getElementById("chatBox");
+        if (show) {
+            const wrapper = document.createElement("div");
+            wrapper.id = "loadingBubble";
+            wrapper.className = `flex gap-4 max-w-3xl mx-auto w-full animate-fade-in`;
+            wrapper.innerHTML = `
+                <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-500 to-purple-600 flex-shrink-0 flex items-center justify-center text-white mt-1"><i class="ph-fill ph-sparkle text-sm animate-pulse"></i></div>
+                <div class="flex flex-col gap-1 w-full">
+                    <span class="text-sm font-medium text-blue-600 dark:text-blue-400">CareMind AI</span>
+                    <div class="text-gray-500 dark:text-gray-400 text-sm flex items-center gap-1 mt-2">
+                        ${text} <span class="typing-dot">.</span><span class="typing-dot">.</span><span class="typing-dot">.</span>
+                    </div>
+                </div>
+            `;
+            chatBox.appendChild(wrapper);
+            scrollToBottom();
+        } else {
+            const bubble = document.getElementById("loadingBubble");
+            if (bubble) bubble.remove();
+        }
+    }
+
+    function addMessage(htmlContent, type) {
+        const chatBox = document.getElementById("chatBox");
+        const wrapper = document.createElement("div");
+        
+        wrapper.className = `flex gap-4 max-w-3xl mx-auto w-full animate-fade-in ${type === 'user' ? 'flex-row-reverse' : ''}`;
+        
+        const avatarHTML = type === 'user' 
+            ? `<div class="w-8 h-8 rounded-full bg-gray-200 dark:bg-[#1E1F22] border border-gray-300 dark:border-[#444746] flex-shrink-0 flex items-center justify-center text-gray-600 dark:text-gray-400 mt-1"><i class="ph-fill ph-user text-sm"></i></div>`
+            : `<div class="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-500 to-purple-600 flex-shrink-0 flex items-center justify-center text-white mt-1"><i class="ph-fill ph-sparkle text-sm"></i></div>`;
+        
+        const nameHTML = type === 'user' 
+            ? `<span class="text-sm font-medium text-gray-600 dark:text-gray-400 text-right">You</span>`
+            : `<span class="text-sm font-medium text-blue-600 dark:text-blue-400">CareMind AI</span>`;
+        
+        const messageBg = type === 'user' ? 'bg-white shadow-sm border border-gray-200 dark:border-[#444746] dark:bg-[#1E1F22]' : '';
+        const padding = type === 'user' ? 'p-3 rounded-2xl rounded-tr-sm' : '';
+
+        wrapper.innerHTML = `
+            ${avatarHTML}
+            <div class="flex flex-col gap-1 w-full ${type === 'user' ? 'items-end' : ''}">
+                ${nameHTML}
+                <div class="text-gray-900 dark:text-gray-100 message-content ${messageBg} ${padding}">
+                    ${htmlContent}
+                </div>
+            </div>
+        `;
+        
+        chatBox.appendChild(wrapper);
+        scrollToBottom();
+    }
+
+    function handleKeyPress(event) { 
+        if (event.key === "Enter" && !event.shiftKey) {
+            event.preventDefault();
+            sendMessage();
+        }
+    }
+</script>
+
+</body>
+</html>

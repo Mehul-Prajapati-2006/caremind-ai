@@ -1,0 +1,20 @@
+# Confidential Environment Variables
+.env
+.env.*
+!.env.example
+
+# Node.js Dependencies & Logs
+node_modules/
+npm-debug.log*
+
+# Python Virtual Environment & Cache
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# OS & Editor Files
+.DS_Store
+Thumbs.db
+.vscode/
+*.gguf

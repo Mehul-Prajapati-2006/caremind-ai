@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CareMind AI - Log In & Sign Up</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script>
+        const theme = localStorage.getItem('caremind_theme') || 'light';
+        if (theme === 'dark') document.documentElement.classList.add('dark');
+
+        function toggleTheme() {
+            if (document.documentElement.classList.contains('dark')) {
+                document.documentElement.classList.remove('dark');
+                localStorage.setItem('caremind_theme', 'light');
+            } else {
+                document.documentElement.classList.add('dark');
+                localStorage.setItem('caremind_theme', 'dark');
+            }
+        }
+
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#f8f9fa] dark:bg-[#131314] text-gray-900 dark:text-white transition-colors duration-300">
+
+    <!-- Top Navigation Bar (WebMD Style) -->
+    <header class="w-full bg-[#00157c] dark:bg-[#0b1338] text-white px-6 md:px-12 h-16 flex items-center justify-between shadow-sm shrink-0 z-20">
+        <div class="flex items-center gap-2.5">
+            <i class="ph-fill ph-sparkle text-cyan-300 text-2xl"></i>
+            <span class="text-2xl font-bold tracking-tight">CareMind <span class="text-cyan-300 font-semibold">AI</span></span>
+        </div>
+
+        <div class="flex items-center gap-3">
+            <button onclick="toggleTheme()" title="Toggle Theme"
+                class="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors flex items-center justify-center">
+                <i class="ph ph-sun dark:hidden text-lg"></i>
+                <i class="ph ph-moon hidden dark:block text-lg"></i>
+            </button>
+            <button id="topHeaderActionBtn" onclick="toggleMode()" type="button"
+                class="px-4 py-1.5 rounded border border-white/60 hover:bg-white hover:text-[#00157c] text-sm font-semibold transition-colors">
+                Sign Up
+            </button>
+        </div>
+    </header>
+
+    <!-- Two-Column Split Layout -->
+    <main class="flex-1 flex flex-col lg:flex-row">
+
+        <!-- Left Side: Soft Periwinkle Feature Panel -->
+        <section class="w-full lg:w-[54%] bg-[#dbe1ff] dark:bg-[#181d36] px-8 py-12 lg:px-16 flex flex-col items-center justify-center transition-colors duration-300">
+            <div class="max-w-md w-full space-y-8">
+                <h2 class="text-xl md:text-2xl font-bold text-gray-900 dark:text-white text-center">
+                    Get access to everything CareMind AI offers
+                </h2>
+
+                <div class="space-y-6">
+                    <!-- Item 1 -->
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-full bg-[#7c90e8]/30 dark:bg-blue-500/20 flex items-center justify-center shrink-0">
+                            <i class="ph-duotone ph-first-aid-kit text-2xl text-[#1b4de4] dark:text-blue-400"></i>
+                        </div>
+                        <p class="text-[15px] text-gray-800 dark:text-gray-200 leading-snug">
+                            Personalized AI tools for managing your symptoms and health
+                        </p>
+                    </div>
+
+                    <!-- Item 2 -->
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-full bg-[#7c90e8]/30 dark:bg-blue-500/20 flex items-center justify-center shrink-0">
+                            <i class="ph-duotone ph-file-magnifying-glass text-2xl text-[#1b4de4] dark:text-blue-400"></i>
+                        </div>
+                        <p class="text-[15px] text-gray-800 dark:text-gray-200 leading-snug">
+                            Instant OCR medical report scanning and abnormal value insights
+                        </p>
+                    </div>
+
+                    <!-- Item 3 -->
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-full bg-[#7c90e8]/30 dark:bg-blue-500/20 flex items-center justify-center shrink-0">
+                            <i class="ph-duotone ph-pill text-2xl text-[#1b4de4] dark:text-blue-400"></i>
+                        </div>
+                        <p class="text-[15px] text-gray-800 dark:text-gray-200 leading-snug">
+                            Saved consultations, health vitals, and medication guidance
+                        </p>
+                    </div>
+
+                    <!-- Item 4 -->
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-full bg-[#7c90e8]/30 dark:bg-blue-500/20 flex items-center justify-center shrink-0">
+                            <i class="ph-duotone ph-stethoscope text-2xl text-[#1b4de4] dark:text-blue-400"></i>
+                        </div>
+                        <p class="text-[15px] text-gray-800 dark:text-gray-200 leading-snug">
+                            Interactive anatomical body map and clinical AI diagnostics
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Side: Clean Form Column -->
+        <section class="w-full lg:w-[46%] bg-[#f8f9fa] dark:bg-[#131314] px-6 py-12 lg:px-14 flex items-center justify-center transition-colors duration-300">
+            <div class="w-full max-w-[390px]">
+                <h1 id="form-title" class="text-xl font-bold text-gray-900 dark:text-white text-center mb-1">Log In</h1>
+                <p id="form-subtitle" class="text-xs text-gray-500 dark:text-gray-400 text-center mb-6">Sign in to your health companion</p>
+
+                <form id="authForm" onsubmit="handleAuth(event)" class="flex flex-col gap-3.5">
+
+                    <!-- Full Name (Signup Only) -->
+                    <div id="nameField" class="hidden">
+                        <input type="text" id="name" placeholder="Full Name"
+                            class="w-full bg-white dark:bg-[#1E1F22] border border-gray-300 dark:border-[#444746] rounded px-4 py-3 text-sm text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:border-[#1b4de4] transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                    </div>
+
+                    <!-- Email -->
+                    <div>
+                        <input type="email" id="email" required placeholder="Email"
+                            class="w-full bg-white dark:bg-[#1E1F22] border border-gray-300 dark:border-[#444746] rounded px-4 py-3 text-sm text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:border-[#1b4de4] transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                    </div>
+
+                    <!-- Password with SHOW / HIDE text toggle -->
+                    <div id="passwordField">
+                        <div class="relative">
+                            <input type="password" id="password" required minlength="8" maxlength="18" placeholder="Password"
+                                class="w-full bg-white dark:bg-[#1E1F22] border border-gray-300 dark:border-[#444746] rounded px-4 py-3 pr-16 text-sm text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:border-[#1b4de4] transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                            <button type="button" id="togglePassText" onclick="togglePasswordVisibility('password', 'togglePassText')"
+                                class="absolute inset-y-0 right-0 flex items-center pr-4 text-xs font-bold tracking-wider text-gray-800 dark:text-gray-200 hover:text-[#1b4de4] dark:hover:text-blue-400 focus:outline-none">
+                                SHOW
+                            </button>
+                        </div>
+
+                        <!-- Forgot Password link (No Remember Me) -->
+                        <div id="forgotRow" class="mt-2 flex items-center justify-start">
+                            <button type="button" id="forgotPasswordLink" onclick="enterForgotPasswordMode()"
+                                class="text-[13px] font-medium text-[#1b4de4] dark:text-blue-400 underline hover:text-blue-800 dark:hover:text-blue-300">
+                                Forgot Password?
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- STEP 2 (SIGNUP): OTP & Health Profile Verification -->
+                    <div id="otpField" class="hidden mt-1 p-4 bg-white dark:bg-[#1E1F22] border border-gray-300 dark:border-[#444746] rounded space-y-3.5 transition-colors">
+                        <div class="border-b border-gray-200 dark:border-[#444746] pb-3.5">
+                            <p class="text-xs text-[#1b4de4] dark:text-blue-400 mb-2 text-center font-medium">Enter the 6-digit OTP sent to your email</p>
+                            <input type="text" id="otp" maxlength="6" placeholder="6-Digit OTP"
+                                class="w-full bg-gray-50 dark:bg-[#131314] border border-gray-300 dark:border-[#444746] rounded px-3 py-2 text-gray-900 dark:text-white focus:outline-none focus:border-[#1b4de4] text-center tracking-widest text-base font-semibold">
+                        </div>
+
+                        <p class="text-xs font-semibold text-gray-800 dark:text-gray-200 text-center">Set Up Your Health Profile</p>
+                        <div class="flex gap-2.5">
+                            <input type="number" id="age" min="1" max="120" placeholder="Age (e.g. 25)"
+                                class="w-1/2 bg-gray-50 dark:bg-[#131314] border border-gray-300 dark:border-[#444746] rounded px-3 py-2 text-sm text-gray-900 dark:text-white focus:outline-none focus:border-[#1b4de4]">
+                            <select id="gender"
+                                class="w-1/2 bg-gray-50 dark:bg-[#131314] border border-gray-300 dark:border-[#444746] rounded px-3 py-2 text-sm text-gray-900 dark:text-white focus:outline-none focus:border-[#1b4de4]">
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                            </select>
+                        </div>
+                        <input type="text" id="conditions" value="None" placeholder="Pre-existing conditions (or None)"
+                            class="w-full bg-gray-50 dark:bg-[#131314] border border-gray-300 dark:border-[#444746] rounded px-3 py-2 text-sm text-gray-900 dark:text-white focus:outline-none focus:border-[#1b4de4]">
+                    </div>
+
+                    <!-- STEP 2 (FORGOT PASSWORD): OTP & New Password -->
+                    <div id="forgotResetFields" class="hidden mt-1 p-4 bg-white dark:bg-[#1E1F22] border border-gray-300 dark:border-[#444746] rounded space-y-3 transition-colors">
+                        <p class="text-xs text-[#1b4de4] dark:text-blue-400 text-center font-medium">Enter the 6-digit OTP sent to your registered email</p>
+                        <input type="text" id="resetOtp" maxlength="6" placeholder="6-Digit OTP"
+                            class="w-full bg-gray-50 dark:bg-[#131314] border border-gray-300 dark:border-[#444746] rounded px-3 py-2 text-gray-900 dark:text-white focus:outline-none focus:border-[#1b4de4] text-center tracking-widest text-base font-semibold">
+
+                        <div class="relative">
+                            <input type="password" id="newPassword" minlength="8" maxlength="18" placeholder="New Password (8-18 chars)"
+                                class="w-full bg-gray-50 dark:bg-[#131314] border border-gray-300 dark:border-[#444746] rounded px-3.5 py-2.5 pr-16 text-sm text-gray-900 dark:text-white focus:outline-none focus:border-[#1b4de4]">
+                            <button type="button" id="toggleNewPassText" onclick="togglePasswordVisibility('newPassword', 'toggleNewPassText')"
+                                class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-xs font-bold tracking-wider text-gray-800 dark:text-gray-200 hover:text-[#1b4de4]">
+                                SHOW
+                            </button>
+                        </div>
+
+                        <div class="relative">
+                            <input type="password" id="confirmNewPassword" minlength="8" maxlength="18" placeholder="Confirm New Password"
+                                class="w-full bg-gray-50 dark:bg-[#131314] border border-gray-300 dark:border-[#444746] rounded px-3.5 py-2.5 pr-16 text-sm text-gray-900 dark:text-white focus:outline-none focus:border-[#1b4de4]">
+                            <button type="button" id="toggleConfirmPassText" onclick="togglePasswordVisibility('confirmNewPassword', 'toggleConfirmPassText')"
+                                class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-xs font-bold tracking-wider text-gray-800 dark:text-gray-200 hover:text-[#1b4de4]">
+                                SHOW
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Status / Error Message -->
+                    <div id="errorMsg" class="text-red-600 dark:text-red-400 text-xs font-medium hidden text-center"></div>
+
+                    <!-- Primary Action Button -->
+                    <button type="submit" id="submitBtn"
+                        class="w-full bg-[#1b4de4] hover:bg-[#153ec2] text-white font-semibold text-sm py-3 rounded transition-colors mt-1 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm">
+                        Log In
+                    </button>
+                </form>
+
+                <!-- Divider ("Or") -->
+                <div class="flex items-center gap-3 my-5">
+                    <div class="flex-1 h-px bg-gray-300 dark:bg-[#444746]"></div>
+                    <span class="text-xs text-gray-500 dark:text-gray-400 font-medium">Or</span>
+                    <div class="flex-1 h-px bg-gray-300 dark:bg-[#444746]"></div>
+                </div>
+
+                <!-- Switch Between Log In & Sign Up -->
+                <div class="text-center text-sm text-gray-600 dark:text-gray-400">
+                    <span id="toggleText">Don't have a CareMind account?</span>
+                    <button id="toggleBtn" onclick="toggleMode()" type="button"
+                        class="ml-1 font-semibold text-[#1b4de4] dark:text-blue-400 hover:underline">
+                        Sign Up
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        let isLoginMode = true;
+        let isOtpStep = false;
+        let isForgotMode = false;
+        let isForgotOtpStep = false;
+        let tempName = "", tempEmail = "", tempPassword = "";
+
+        function togglePasswordVisibility(inputId, btnId) {
+            const passInput = document.getElementById(inputId);
+            const btn = document.getElementById(btnId);
+            if (passInput.type === 'password') {
+                passInput.type = 'text';
+                btn.innerText = 'HIDE';
+            } else {
+                passInput.type = 'password';
+                btn.innerText = 'SHOW';
+            }
+        }
+
+        function enterForgotPasswordMode() {
+            isForgotMode = true;
+            isForgotOtpStep = false;
+            isLoginMode = false;
+            isOtpStep = false;
+
+            document.getElementById('nameField').classList.add('hidden');
+            document.getElementById('passwordField').classList.add('hidden');
+            document.getElementById('otpField').classList.add('hidden');
+            document.getElementById('forgotResetFields').classList.add('hidden');
+
+            document.getElementById('name').required = false;
+            document.getElementById('password').required = false;
+            document.getElementById('otp').required = false;
+            document.getElementById('age').required = false;
+            document.getElementById('resetOtp').required = false;
+            document.getElementById('newPassword').required = false;
+            document.getElementById('confirmNewPassword').required = false;
+
+            document.getElementById('email').disabled = false;
+            document.getElementById('resetOtp').value = "";
+            document.getElementById('newPassword').value = "";
+            document.getElementById('confirmNewPassword').value = "";
+
+            document.getElementById('form-title').innerText = 'Reset Password';
+            document.getElementById('form-subtitle').innerText = 'Verify your registered email via OTP';
+            document.getElementById('submitBtn').innerText = 'Send Reset OTP';
+            document.getElementById('submitBtn').disabled = false;
+            document.getElementById('toggleText').innerText = 'Remembered your password?';
+            document.getElementById('toggleBtn').innerText = 'Back to Log In';
+            document.getElementById('topHeaderActionBtn').innerText = 'Log In';
+            document.getElementById('errorMsg').classList.add('hidden');
+        }
+
+        function toggleMode() {
+            if (isForgotMode) {
+                isForgotMode = false;
+                isForgotOtpStep = false;
+                isLoginMode = true;
+            } else {
+                isLoginMode = !isLoginMode;
+            }
+            isOtpStep = false;
+
+            document.getElementById('otpField').classList.add('hidden');
+            document.getElementById('forgotResetFields').classList.add('hidden');
+            document.getElementById('passwordField').classList.remove('hidden');
+            document.getElementById('forgotRow').classList.toggle('hidden', !isLoginMode);
+
+            document.getElementById('otp').value = "";
+            document.getElementById('resetOtp').value = "";
+            document.getElementById('newPassword').value = "";
+            document.getElementById('confirmNewPassword').value = "";
+
+            document.getElementById('name').disabled = false;
+            document.getElementById('email').disabled = false;
+            document.getElementById('password').disabled = false;
+
+            document.getElementById('nameField').classList.toggle('hidden', isLoginMode);
+            document.getElementById('name').required = !isLoginMode;
+            document.getElementById('password').required = true;
+            document.getElementById('otp').required = false;
+            document.getElementById('age').required = false;
+            document.getElementById('resetOtp').required = false;
+            document.getElementById('newPassword').required = false;
+            document.getElementById('confirmNewPassword').required = false;
+
+            document.getElementById('form-title').innerText = isLoginMode ? 'Log In' : 'Sign Up';
+            document.getElementById('form-subtitle').innerText = isLoginMode ? 'Sign in to your health companion' : 'Create your free CareMind AI account';
+            document.getElementById('submitBtn').innerText = isLoginMode ? 'Log In' : 'Continue & Send OTP';
+            document.getElementById('submitBtn').disabled = false;
+            document.getElementById('toggleText').innerText = isLoginMode ? "Don't have a CareMind account?" : "Already have an account?";
+            document.getElementById('toggleBtn').innerText = isLoginMode ? "Sign Up" : "Log In";
+            document.getElementById('topHeaderActionBtn').innerText = isLoginMode ? "Sign Up" : "Log In";
+
+            document.getElementById('errorMsg').classList.add('hidden');
+            document.getElementById('password').value = "";
+        }
+
+        function validatePasswordStrength(pwd) {
+            let missing = [];
+            if (pwd.length < 8) missing.push("8+ chars");
+            if (!/[A-Z]/.test(pwd)) missing.push("Uppercase");
+            if (!/[a-z]/.test(pwd)) missing.push("Lowercase");
+            if (!/\d/.test(pwd)) missing.push("Digit");
+            if (!/[!@#$%^&*(),.?":{}|<>]/.test(pwd)) missing.push("Symbol");
+            return missing;
+        }
+
+        document.getElementById('password').addEventListener('input', function(e) {
+            if (isLoginMode || isForgotMode) return;
+            const pwd = e.target.value;
+            const errBox = document.getElementById('errorMsg');
+
+            if (pwd.length === 0) { errBox.classList.add('hidden'); return; }
+
+            const missing = validatePasswordStrength(pwd);
+            if (missing.length > 0) {
+                errBox.innerText = "Remaining: " + missing.join(", ");
+                errBox.className = "text-red-600 dark:text-red-400 text-xs font-medium text-center";
+                errBox.classList.remove('hidden');
+            } else {
+                errBox.innerText = "Password looks good!";
+                errBox.className = "text-emerald-600 dark:text-emerald-400 text-xs font-medium text-center";
+                errBox.classList.remove('hidden');
+            }
+        });
+
+        document.getElementById('newPassword').addEventListener('input', function(e) {
+            const pwd = e.target.value;
+            const errBox = document.getElementById('errorMsg');
+
+            if (pwd.length === 0) { errBox.classList.add('hidden'); return; }
+
+            const missing = validatePasswordStrength(pwd);
+            if (missing.length > 0) {
+                errBox.innerText = "Remaining: " + missing.join(", ");
+                errBox.className = "text-red-600 dark:text-red-400 text-xs font-medium text-center";
+                errBox.classList.remove('hidden');
+            } else {
+                errBox.innerText = "New password looks good!";
+                errBox.className = "text-emerald-600 dark:text-emerald-400 text-xs font-medium text-center";
+                errBox.classList.remove('hidden');
+            }
+        });
+
+        async function handleAuth(e) {
+            e.preventDefault();
+            const submitBtn = document.getElementById('submitBtn');
+            const errBox = document.getElementById('errorMsg');
+            errBox.className = "text-red-600 dark:text-red-400 text-xs font-medium text-center";
+
+            // ==================== FORGOT PASSWORD FLOW ====================
+            if (isForgotMode && !isForgotOtpStep) {
+                tempEmail = document.getElementById('email').value.trim();
+                const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
+                if (!emailRegex.test(tempEmail)) {
+                    errBox.innerText = "Please enter a valid registered email address.";
+                    errBox.classList.remove('hidden');
+                    return;
+                }
+
+                submitBtn.innerText = "Sending OTP...";
+                submitBtn.disabled = true;
+
+                try {
+                    const response = await fetch(`http://localhost:5000/api/forgot-password/send-otp`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ email: tempEmail })
+                    });
+                    const data = await response.json();
+
+                    if (response.ok && data.success) {
+                        isForgotOtpStep = true;
+                        document.getElementById('email').disabled = true;
+                        document.getElementById('forgotResetFields').classList.remove('hidden');
+                        document.getElementById('resetOtp').required = true;
+                        document.getElementById('newPassword').required = true;
+                        document.getElementById('confirmNewPassword').required = true;
+
+                        errBox.innerText = "OTP sent to your registered email!";
+                        errBox.className = "text-emerald-600 dark:text-emerald-400 text-xs font-medium text-center";
+                        errBox.classList.remove('hidden');
+
+                        submitBtn.innerText = "Verify OTP & Reset Password";
+                        submitBtn.disabled = false;
+                    } else {
+                        errBox.innerText = data.error || "Failed to send reset OTP.";
+                        errBox.classList.remove('hidden');
+                        submitBtn.innerText = "Send Reset OTP";
+                        submitBtn.disabled = false;
+                    }
+                } catch (err) {
+                    errBox.innerText = "Cannot connect to server.";
+                    errBox.classList.remove('hidden');
+                    submitBtn.innerText = "Send Reset OTP";
+                    submitBtn.disabled = false;
+                }
+                return;
+            }
+
+            if (isForgotMode && isForgotOtpStep) {
+                const otpVal = document.getElementById('resetOtp').value.trim();
+                const newPwd = document.getElementById('newPassword').value;
+                const confirmPwd = document.getElementById('confirmNewPassword').value;
+
+                if (otpVal.length !== 6) {
+                    errBox.innerText = "Please enter the 6-digit OTP.";
+                    errBox.classList.remove('hidden');
+                    return;
+                }
+
+                const missing = validatePasswordStrength(newPwd);
+                if (missing.length > 0) {
+                    errBox.innerText = "Password requires: " + missing.join(", ");
+                    errBox.classList.remove('hidden');
+                    return;
+                }
+
+                if (newPwd !== confirmPwd) {
+                    errBox.innerText = "Passwords do not match.";
+                    errBox.classList.remove('hidden');
+                    return;
+                }
+
+                submitBtn.innerText = "Resetting Password...";
+                submitBtn.disabled = true;
+
+                try {
+                    const response = await fetch(`http://localhost:5000/api/forgot-password/reset`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            email: tempEmail,
+                            otp: otpVal,
+                            newPassword: newPwd
+                        })
+                    });
+                    const data = await response.json();
+
+                    if (response.ok && data.success) {
+                        errBox.innerText = "Password reset successful! Redirecting to Log In...";
+                        errBox.className = "text-emerald-600 dark:text-emerald-400 text-xs font-medium text-center";
+                        errBox.classList.remove('hidden');
+
+                        setTimeout(() => {
+                            toggleMode();
+                            document.getElementById('email').value = tempEmail;
+                        }, 1500);
+                    } else {
+                        errBox.innerText = data.error || "Invalid or expired OTP.";
+                        errBox.className = "text-red-600 dark:text-red-400 text-xs font-medium text-center";
+                        errBox.classList.remove('hidden');
+                        submitBtn.innerText = "Verify OTP & Reset Password";
+                        submitBtn.disabled = false;
+                    }
+                } catch (err) {
+                    errBox.innerText = "Cannot connect to server.";
+                    errBox.classList.remove('hidden');
+                    submitBtn.innerText = "Verify OTP & Reset Password";
+                    submitBtn.disabled = false;
+                }
+                return;
+            }
+
+            // ==================== LOGIN FLOW ====================
+            if (isLoginMode) {
+                submitBtn.innerText = "Please wait...";
+                submitBtn.disabled = true;
+                try {
+                    const response = await fetch(`http://localhost:5000/api/login`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            email: document.getElementById('email').value,
+                            password: document.getElementById('password').value
+                        })
+                    });
+                    const data = await response.json();
+                    if (data.success) {
+                        if (data.isAdmin) {
+                            localStorage.setItem('caremind_admin', 'true');
+                            localStorage.setItem('caremind_admin_token', data.token);
+                            window.location.href = 'admin.html';
+                            return;
+                        }
+
+                        localStorage.setItem('caremind_user_id', data.userId);
+                        localStorage.setItem('caremind_user_name', data.name);
+                        localStorage.setItem('caremind_user_age', data.age);
+                        localStorage.setItem('caremind_user_gender', data.gender);
+                        localStorage.setItem('caremind_user_conditions', data.conditions);
+                        window.location.href = 'index.html';
+                    } else {
+                        errBox.innerText = data.error;
+                        errBox.classList.remove('hidden');
+                        submitBtn.innerText = "Log In";
+                        submitBtn.disabled = false;
+                    }
+                } catch (err) {
+                    errBox.innerText = "Cannot connect to server.";
+                    errBox.classList.remove('hidden');
+                    submitBtn.innerText = "Log In";
+                    submitBtn.disabled = false;
+                }
+                return;
+            }
+
+            // ==================== SIGNUP STEP 1: SEND OTP ====================
+            if (!isLoginMode && !isOtpStep) {
+                tempName = document.getElementById('name').value.trim();
+                tempEmail = document.getElementById('email').value.trim();
+                tempPassword = document.getElementById('password').value;
+
+                if (!tempName) {
+                    errBox.innerText = "Please enter your full name.";
+                    errBox.classList.remove('hidden');
+                    return;
+                }
+
+                const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
+                if (!emailRegex.test(tempEmail)) {
+                    errBox.innerText = "Please enter a valid email address.";
+                    errBox.classList.remove('hidden');
+                    return;
+                }
+
+                const missing = validatePasswordStrength(tempPassword);
+                if (missing.length > 0) {
+                    errBox.innerText = "Password requires: " + missing.join(", ");
+                    errBox.classList.remove('hidden');
+                    return;
+                }
+
+                submitBtn.innerText = "Sending OTP...";
+                submitBtn.disabled = true;
+
+                try {
+                    const response = await fetch(`http://localhost:5000/api/send-otp`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ email: tempEmail })
+                    });
+                    const data = await response.json();
+
+                    if (response.ok) {
+                        isOtpStep = true;
+                        document.getElementById('otpField').classList.remove('hidden');
+                        document.getElementById('name').disabled = true;
+                        document.getElementById('email').disabled = true;
+                        document.getElementById('password').disabled = true;
+                        document.getElementById('otp').required = true;
+                        document.getElementById('age').required = true;
+
+                        errBox.innerText = "OTP sent successfully!";
+                        errBox.className = "text-emerald-600 dark:text-emerald-400 text-xs font-medium text-center";
+                        errBox.classList.remove('hidden');
+
+                        submitBtn.innerText = "Verify & Create Account";
+                        submitBtn.disabled = false;
+                    } else {
+                        errBox.innerText = data.error || "Failed to send OTP.";
+                        errBox.classList.remove('hidden');
+                        submitBtn.innerText = "Continue & Send OTP";
+                        submitBtn.disabled = false;
+                    }
+                } catch (err) {
+                    errBox.innerText = "Cannot connect to server.";
+                    errBox.classList.remove('hidden');
+                    submitBtn.innerText = "Continue & Send OTP";
+                    submitBtn.disabled = false;
+                }
+                return;
+            }
+
+            // ==================== SIGNUP STEP 2: VERIFY & CREATE ====================
+            if (!isLoginMode && isOtpStep) {
+                submitBtn.innerText = "Verifying...";
+                submitBtn.disabled = true;
+                try {
+                    const response = await fetch(`http://localhost:5000/api/signup`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            name: tempName,
+                            email: tempEmail,
+                            password: tempPassword,
+                            otp: document.getElementById('otp').value,
+                            age: document.getElementById('age').value,
+                            gender: document.getElementById('gender').value,
+                            conditions: document.getElementById('conditions').value
+                        })
+                    });
+                    const data = await response.json();
+                    if (data.success) {
+                        errBox.innerText = "Account created! Logging you in...";
+                        errBox.className = "text-emerald-600 dark:text-emerald-400 text-xs font-medium text-center";
+                        errBox.classList.remove('hidden');
+
+                        localStorage.setItem('caremind_user_id', data.userId);
+                        localStorage.setItem('caremind_user_name', data.name);
+                        localStorage.setItem('caremind_user_age', data.age);
+                        localStorage.setItem('caremind_user_gender', data.gender);
+                        localStorage.setItem('caremind_user_conditions', data.conditions);
+
+                        setTimeout(() => { window.location.href = 'index.html'; }, 1500);
+                    } else {
+                        errBox.innerText = data.error || "Invalid OTP.";
+                        errBox.className = "text-red-600 dark:text-red-400 text-xs font-medium text-center";
+                        errBox.classList.remove('hidden');
+                        submitBtn.innerText = "Verify & Create Account";
+                        submitBtn.disabled = false;
+                    }
+                } catch (err) {
+                    errBox.innerText = "Cannot connect to server.";
+                    errBox.classList.remove('hidden');
+                    submitBtn.innerText = "Verify & Create Account";
+                    submitBtn.disabled = false;
+                }
+            }
+        }
+    </script>
+</body>
+</html>

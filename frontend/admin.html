@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CareMind — Admin Panel</title>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        if (localStorage.getItem("caremind_admin") !== "true") {
+            window.location.href = "auth.html";
+        }
+
+        const theme = localStorage.getItem("caremind_theme") || "dark";
+        if (theme === "dark") document.documentElement.classList.add("dark");
+
+        function toggleTheme() {
+            if (document.documentElement.classList.contains("dark")) {
+                document.documentElement.classList.remove("dark");
+                localStorage.setItem("caremind_theme", "light");
+            } else {
+                document.documentElement.classList.add("dark");
+                localStorage.setItem("caremind_theme", "dark");
+            }
+        }
+
+        tailwind.config = {
+            darkMode: "class"
+        };
+    </script>
+</head>
+<body class="bg-gray-50 dark:bg-[#0b0f17] text-gray-900 dark:text-slate-100 min-h-screen font-sans transition-colors duration-300">
+
+    <div id="dashboard" class="max-w-7xl mx-auto p-6 space-y-6">
+
+        <!-- Header -->
+        <header class="flex flex-wrap items-center justify-between gap-4 border-b border-gray-200 dark:border-slate-800 pb-4">
+            <div>
+                <h1 class="text-2xl font-bold text-blue-600 dark:text-cyan-400">CareMind Admin Panel</h1>
+                <p class="text-xs text-gray-500 dark:text-slate-400">System Health, User Directory & Clinical Audit Logs</p>
+            </div>
+            <div class="flex items-center gap-3">
+                <!-- Admin Profile Trigger Button -->
+                <button onclick="openAdminProfileModal()"
+                    class="flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-xl bg-white dark:bg-slate-800/90 hover:bg-gray-100 dark:hover:bg-slate-700 border border-gray-200 dark:border-slate-700 transition shadow-sm">
+                    <div id="headerAdminAvatar" class="w-7 h-7 rounded-full bg-gradient-to-tr from-blue-600 to-cyan-500 flex items-center justify-center text-white text-xs font-bold">
+                        A
+                    </div>
+                    <div class="text-left hidden sm:block">
+                        <p id="headerAdminName" class="text-xs font-semibold text-gray-900 dark:text-white leading-tight">CareMind Admin</p>
+                        <p id="headerAdminRole" class="text-[10px] text-gray-500 dark:text-slate-400 leading-tight">System Administrator</p>
+                    </div>
+                    <i class="ph ph-caret-down text-xs text-gray-400"></i>
+                </button>
+
+                <button onclick="toggleTheme()" title="Toggle Theme"
+                    class="p-2 rounded-lg bg-white dark:bg-slate-800 hover:bg-gray-100 dark:hover:bg-slate-700 border border-gray-200 dark:border-slate-700 text-gray-600 dark:text-slate-300 transition flex items-center justify-center shadow-sm">
+                    <i class="ph ph-sun block dark:hidden text-lg"></i>
+                    <i class="ph ph-moon hidden dark:block text-lg"></i>
+                </button>
+                <button onclick="refreshDashboard()"
+                    class="px-4 py-2 text-sm rounded-lg bg-white dark:bg-slate-800 hover:bg-gray-100 dark:hover:bg-slate-700 border border-gray-200 dark:border-slate-700 text-gray-800 dark:text-slate-100 transition shadow-sm">
+                    Refresh Data
+                </button>
+                <button onclick="logout()"
+                    class="px-4 py-2 text-sm rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-500/30 transition">
+                    Logout
+                </button>
+            </div>
+        </header>
+
+        <!-- Live Service Health -->
+        <section class="bg-white dark:bg-slate-900/60 border border-gray-200 dark:border-slate-800 rounded-xl p-4 shadow-sm">
+            <h2 class="text-xs uppercase tracking-wider text-gray-500 dark:text-slate-400 font-semibold mb-3">Live Backend Services</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="flex items-center justify-between bg-gray-50 dark:bg-slate-950/60 border border-gray-200 dark:border-slate-800 rounded-lg px-4 py-3">
+                    <span class="text-sm font-medium">MongoDB Atlas</span>
+                    <span id="statusMongo" class="text-xs px-2.5 py-1 rounded-full bg-gray-200 dark:bg-slate-800 text-gray-600 dark:text-slate-400">Checking...</span>
+                </div>
+                <div class="flex items-center justify-between bg-gray-50 dark:bg-slate-950/60 border border-gray-200 dark:border-slate-800 rounded-lg px-4 py-3">
+                    <span class="text-sm font-medium">Python FastAPI (ML + OCR)</span>
+                    <span id="statusPython" class="text-xs px-2.5 py-1 rounded-full bg-gray-200 dark:bg-slate-800 text-gray-600 dark:text-slate-400">Checking...</span>
+                </div>
+                <div class="flex items-center justify-between bg-gray-50 dark:bg-slate-950/60 border border-gray-200 dark:border-slate-800 rounded-lg px-4 py-3">
+                    <span class="text-sm font-medium">Ollama Local Phi-3</span>
+                    <span id="statusOllama" class="text-xs px-2.5 py-1 rounded-full bg-gray-200 dark:bg-slate-800 text-gray-600 dark:text-slate-400">Checking...</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Metric Cards -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white dark:bg-slate-900/60 border border-gray-200 dark:border-slate-800 rounded-xl p-5 shadow-sm">
+                <p class="text-xs text-gray-500 dark:text-slate-400">Registered Users</p>
+                <p id="statUsers" class="text-3xl font-bold text-blue-600 dark:text-cyan-400 mt-1">0</p>
+            </div>
+            <div class="bg-white dark:bg-slate-900/60 border border-gray-200 dark:border-slate-800 rounded-xl p-5 shadow-sm">
+                <p class="text-xs text-gray-500 dark:text-slate-400">Total Consultations</p>
+                <p id="statSessions" class="text-3xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">0</p>
+            </div>
+            <div class="bg-white dark:bg-slate-900/60 border border-gray-200 dark:border-slate-800 rounded-xl p-5 shadow-sm">
+                <p class="text-xs text-gray-500 dark:text-slate-400">Total Chat Messages</p>
+                <p id="statMessages" class="text-3xl font-bold text-purple-600 dark:text-purple-400 mt-1">0</p>
+            </div>
+            <div class="bg-white dark:bg-slate-900/60 border border-gray-200 dark:border-slate-800 rounded-xl p-5 shadow-sm">
+                <p class="text-xs text-gray-500 dark:text-slate-400">OCR Reports Scanned</p>
+                <p id="statReports" class="text-3xl font-bold text-amber-600 dark:text-amber-400 mt-1">0</p>
+            </div>
+        </section>
+
+        <!-- Tabs -->
+        <div class="flex flex-wrap gap-2 border-b border-gray-200 dark:border-slate-800">
+            <button id="tabUsersBtn" onclick="switchTab('users')"
+                class="px-4 py-2.5 text-sm font-semibold border-b-2 border-blue-600 dark:border-cyan-400 text-blue-600 dark:text-cyan-400">
+                User Management
+            </button>
+            <button id="tabSessionsBtn" onclick="switchTab('sessions')"
+                class="px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-gray-500 dark:text-slate-400 hover:text-gray-800 dark:hover:text-slate-200">
+                Consultation Logs
+            </button>
+            <button id="tabActivityBtn" onclick="switchTab('activity')"
+                class="px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-gray-500 dark:text-slate-400 hover:text-gray-800 dark:hover:text-slate-200 flex items-center gap-2">
+                Admin Activity
+                <span id="activityCountBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-gray-200 dark:bg-slate-800 text-gray-700 dark:text-slate-300">0</span>
+            </button>
+        </div>
+
+        <!-- USERS TABLE -->
+        <section id="usersSection" class="bg-white dark:bg-slate-900/60 border border-gray-200 dark:border-slate-800 rounded-xl p-4 space-y-4 shadow-sm">
+            <input id="userSearch" type="text" placeholder="Search users by name, email, or condition..."
+                oninput="renderUsers()"
+                class="w-full sm:w-80 px-4 py-2 text-sm rounded-lg bg-gray-50 dark:bg-slate-950 border border-gray-300 dark:border-slate-800 text-gray-900 dark:text-slate-100 focus:outline-none focus:border-blue-500 dark:focus:border-cyan-400" />
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="text-xs uppercase text-gray-500 dark:text-slate-400 border-b border-gray-200 dark:border-slate-800">
+                        <tr>
+                            <th class="py-3 px-3">Name</th>
+                            <th class="py-3 px-3">Email</th>
+                            <th class="py-3 px-3">Age / Gender</th>
+                            <th class="py-3 px-3">Conditions</th>
+                            <th class="py-3 px-3">Joined</th>
+                            <th class="py-3 px-3 text-right">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="usersTableBody" class="divide-y divide-gray-200 dark:divide-slate-800/70"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- SESSIONS TABLE -->
+        <section id="sessionsSection" class="hidden bg-white dark:bg-slate-900/60 border border-gray-200 dark:border-slate-800 rounded-xl p-4 shadow-sm">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="text-xs uppercase text-gray-500 dark:text-slate-400 border-b border-gray-200 dark:border-slate-800">
+                        <tr>
+                            <th class="py-3 px-3">Chat Title</th>
+                            <th class="py-3 px-3">User ID</th>
+                            <th class="py-3 px-3">Messages</th>
+                            <th class="py-3 px-3">Last Updated</th>
+                            <th class="py-3 px-3 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="sessionsTableBody" class="divide-y divide-gray-200 dark:divide-slate-800/70"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ADMIN ACTIVITY LOGS -->
+        <section id="activitySection" class="hidden bg-white dark:bg-slate-900/60 border border-gray-200 dark:border-slate-800 rounded-xl p-4 space-y-4 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
+                    <select id="activityFilter" onchange="renderActivities()"
+                        class="px-3 py-2 text-sm rounded-lg bg-gray-50 dark:bg-slate-950 border border-gray-300 dark:border-slate-800 text-gray-900 dark:text-slate-100 focus:outline-none focus:border-blue-500 dark:focus:border-cyan-400">
+                        <option value="ALL">All Activities</option>
+                        <option value="Auth">Authentication</option>
+                        <option value="User">User Management</option>
+                        <option value="Consultation">Consultation Audits</option>
+                        <option value="Profile">Profile Updates</option>
+                        <option value="System">System Checks</option>
+                    </select>
+                </div>
+                <button onclick="clearActivities()"
+                    class="px-3 py-1.5 text-xs rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-500/30 transition">
+                    Clear Activity History
+                </button>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="text-xs uppercase text-gray-500 dark:text-slate-400 border-b border-gray-200 dark:border-slate-800">
+                        <tr>
+                            <th class="py-3 px-3">Category</th>
+                            <th class="py-3 px-3">Action</th>
+                            <th class="py-3 px-3">Details</th>
+                            <th class="py-3 px-3 text-right">Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody id="activityTableBody" class="divide-y divide-gray-200 dark:divide-slate-800/70"></tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- ADMIN PROFILE MODAL                        -->
+    <!-- ========================================== -->
+    <div id="adminProfileModal" class="hidden fixed inset-0 z-50 bg-black/60 dark:bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeAdminProfileModal()">
+        <div class="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden" onclick="event.stopPropagation()">
+
+            <!-- Top Gradient Banner -->
+            <div class="relative bg-gradient-to-r from-blue-100 via-cyan-50 to-white dark:from-cyan-500/20 dark:via-blue-600/20 dark:to-transparent p-6 pb-5 border-b border-gray-200 dark:border-slate-800">
+                <button onclick="closeAdminProfileModal()" class="absolute top-4 right-4 p-2 text-gray-500 dark:text-slate-400 hover:text-gray-900 dark:hover:text-white rounded-full transition">
+                    <i class="ph-bold ph-x text-lg"></i>
+                </button>
+
+                <div class="flex items-center gap-4">
+                    <div id="modalAdminAvatar" class="w-16 h-16 rounded-full bg-gradient-to-tr from-blue-600 to-cyan-500 border-2 border-white/60 dark:border-slate-700 flex items-center justify-center text-white font-bold text-2xl shadow-lg shrink-0">
+                        A
+                    </div>
+                    <div class="min-w-0">
+                        <h3 id="modalAdminName" class="text-xl font-bold text-gray-900 dark:text-white truncate">CareMind Admin</h3>
+                        <p id="modalAdminEmail" class="text-xs text-gray-500 dark:text-slate-400 font-mono truncate">admin@caremind.com</p>
+                        <span class="inline-block mt-1.5 text-[11px] px-2.5 py-0.5 rounded-full bg-blue-100 dark:bg-cyan-500/15 text-blue-700 dark:text-cyan-400 border border-blue-200 dark:border-cyan-500/30 font-semibold">
+                            Verified Administrator
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Body -->
+            <div class="p-6 space-y-5">
+
+                <!-- View Mode -->
+                <div id="adminProfileView" class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h4 class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-slate-400">Administrator Details</h4>
+                        <button onclick="toggleAdminEdit(true)" class="text-xs font-medium text-blue-600 dark:text-cyan-400 hover:underline flex items-center gap-1">
+                            <i class="ph ph-pencil-simple text-sm"></i> Edit Profile
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="bg-gray-50 dark:bg-slate-950/70 border border-gray-200 dark:border-slate-800 rounded-2xl p-3.5">
+                            <span class="text-[11px] text-gray-500 dark:text-slate-400 block mb-1">Role / Title</span>
+                            <span id="viewAdminRole" class="text-sm font-semibold text-gray-900 dark:text-white">System Administrator</span>
+                        </div>
+                        <div class="bg-gray-50 dark:bg-slate-950/70 border border-gray-200 dark:border-slate-800 rounded-2xl p-3.5">
+                            <span class="text-[11px] text-gray-500 dark:text-slate-400 block mb-1">Department</span>
+                            <span id="viewAdminDept" class="text-sm font-semibold text-gray-900 dark:text-white">Clinical AI Operations</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="bg-gray-50 dark:bg-slate-950/70 border border-gray-200 dark:border-slate-800 rounded-2xl p-3.5">
+                            <span class="text-[11px] text-gray-500 dark:text-slate-400 block mb-1">Contact Email</span>
+                            <span id="viewAdminContactEmail" class="text-sm font-semibold text-gray-900 dark:text-white break-all">admin@caremind.com</span>
+                        </div>
+                        <div class="bg-gray-50 dark:bg-slate-950/70 border border-gray-200 dark:border-slate-800 rounded-2xl p-3.5">
+                            <span class="text-[11px] text-gray-500 dark:text-slate-400 block mb-1">Last Login</span>
+                            <span id="viewAdminLastLogin" class="text-xs font-medium text-gray-800 dark:text-slate-200">—</span>
+                        </div>
+                    </div>
+
+                    <!-- Mini Recent Activity Summary -->
+                    <div class="bg-gray-50 dark:bg-slate-950/70 border border-gray-200 dark:border-slate-800 rounded-2xl p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-semibold text-gray-700 dark:text-slate-300">Recent Admin Activity</span>
+                            <button onclick="closeAdminProfileModal(); switchTab('activity');" class="text-xs text-blue-600 dark:text-cyan-400 hover:underline">
+                                View Full Log &rarr;
+                            </button>
+                        </div>
+                        <div id="modalMiniActivity" class="space-y-2 text-xs text-gray-600 dark:text-slate-400"></div>
+                    </div>
+                </div>
+
+                <!-- Edit Mode -->
+                <div id="adminProfileEdit" class="hidden space-y-4">
+                    <h4 class="text-xs font-semibold uppercase tracking-wider text-blue-600 dark:text-cyan-400">Edit Administrator Profile</h4>
+
+                    <div>
+                        <label class="block text-xs text-gray-500 dark:text-slate-400 mb-1">Display Name</label>
+                        <input id="editAdminName" type="text"
+                            class="w-full px-3.5 py-2 rounded-xl bg-gray-50 dark:bg-slate-950 border border-gray-300 dark:border-slate-700 text-sm focus:outline-none focus:border-blue-500 dark:focus:border-cyan-400" />
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs text-gray-500 dark:text-slate-400 mb-1">Role / Title</label>
+                            <input id="editAdminRole" type="text"
+                                class="w-full px-3.5 py-2 rounded-xl bg-gray-50 dark:bg-slate-950 border border-gray-300 dark:border-slate-700 text-sm focus:outline-none focus:border-blue-500 dark:focus:border-cyan-400" />
+                        </div>
+                        <div>
+                            <label class="block text-xs text-gray-500 dark:text-slate-400 mb-1">Department</label>
+                            <input id="editAdminDept" type="text"
+                                class="w-full px-3.5 py-2 rounded-xl bg-gray-50 dark:bg-slate-950 border border-gray-300 dark:border-slate-700 text-sm focus:outline-none focus:border-blue-500 dark:focus:border-cyan-400" />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs text-gray-500 dark:text-slate-400 mb-1">Contact Email</label>
+                        <input id="editAdminContactEmail" type="email" placeholder="e.g. admin@caremind.com"
+                            class="w-full px-3.5 py-2 rounded-xl bg-gray-50 dark:bg-slate-950 border border-gray-300 dark:border-slate-700 text-sm focus:outline-none focus:border-blue-500 dark:focus:border-cyan-400" />
+                    </div>
+
+                    <div class="flex gap-3 pt-2">
+                        <button onclick="toggleAdminEdit(false)"
+                            class="w-1/2 py-2.5 rounded-xl bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 text-sm font-medium transition">
+                            Cancel
+                        </button>
+                        <button id="saveAdminProfileBtn" onclick="saveAdminProfile()"
+                            class="w-1/2 py-2.5 rounded-xl bg-blue-600 dark:bg-cyan-500 hover:bg-blue-700 dark:hover:bg-cyan-400 text-white dark:text-slate-950 text-sm font-semibold transition">
+                            Save Profile
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Footer -->
+                <div class="pt-3 border-t border-gray-200 dark:border-slate-800 flex items-center justify-between">
+                    <div class="flex items-center gap-2 text-xs text-gray-500 dark:text-slate-400">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        <span>Admin Session Active</span>
+                    </div>
+                    <button onclick="logout()"
+                        class="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-500/10 border border-red-500/30 rounded-xl transition">
+                        <i class="ph ph-sign-out text-sm"></i> Sign Out
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CHAT VIEWER MODAL -->
+    <div id="chatModal" class="hidden fixed inset-0 z-50 bg-black/60 dark:bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeModal()">
+        <div class="bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-2xl w-full max-w-2xl max-h-[80vh] flex flex-col shadow-2xl" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between p-4 border-b border-gray-200 dark:border-slate-800">
+                <h3 id="modalTitle" class="font-bold text-blue-600 dark:text-cyan-400">Consultation Log</h3>
+                <button onclick="closeModal()" class="text-gray-400 hover:text-gray-900 dark:hover:text-white text-xl">&times;</button>
+            </div>
+            <div id="modalBody" class="p-4 overflow-y-auto space-y-3 text-sm"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = "http://localhost:5000";
+        let allUsers = [];
+        let allSessions = [];
+        let allActivities = [];
+        let adminProfile = {};
+
+        loadAllData();
+
+        function logout() {
+            localStorage.removeItem("caremind_admin");
+            localStorage.removeItem("caremind_admin_token");
+            window.location.href = "auth.html";
+        }
+
+        function setHealthBadge(elementId, isOnline) {
+            const el = document.getElementById(elementId);
+            if (isOnline) {
+                el.textContent = "Online";
+                el.className = "text-xs px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 font-medium";
+            } else {
+                el.textContent = "Offline";
+                el.className = "text-xs px-2.5 py-1 rounded-full bg-red-500/15 text-red-600 dark:text-red-400 border border-red-500/30 font-medium";
+            }
+        }
+
+        async function refreshDashboard() {
+            await fetch(`${API_BASE}/api/admin/activity`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    action: "Refreshed Dashboard",
+                    details: "Checked live backend health & platform metrics",
+                    category: "System"
+                })
+            });
+            loadAllData();
+        }
+
+        async function loadAllData() {
+            try {
+                const [statsRes, usersRes, sessionsRes, profileRes, activityRes] = await Promise.all([
+                    fetch(`${API_BASE}/api/admin/stats`),
+                    fetch(`${API_BASE}/api/admin/users`),
+                    fetch(`${API_BASE}/api/admin/sessions`),
+                    fetch(`${API_BASE}/api/admin/profile`),
+                    fetch(`${API_BASE}/api/admin/activity`)
+                ]);
+
+                const stats = await statsRes.json();
+                allUsers = await usersRes.json();
+                allSessions = await sessionsRes.json();
+                adminProfile = await profileRes.json();
+                allActivities = await activityRes.json();
+
+                document.getElementById("statUsers").textContent = stats.totalUsers || 0;
+                document.getElementById("statSessions").textContent = stats.totalSessions || 0;
+                document.getElementById("statMessages").textContent = stats.totalMessages || 0;
+                document.getElementById("statReports").textContent = stats.totalReports || 0;
+
+                setHealthBadge("statusMongo", stats.health?.mongoOnline);
+                setHealthBadge("statusPython", stats.health?.pythonOnline);
+                setHealthBadge("statusOllama", stats.health?.ollamaOnline);
+
+                renderAdminProfile();
+                renderUsers();
+                renderSessions();
+                renderActivities();
+            } catch (err) {
+                alert("Cannot connect to Node.js backend on port 5000.");
+            }
+        }
+
+        // ==================== ADMIN PROFILE FUNCTIONS ====================
+
+        function renderAdminProfile() {
+            const name = adminProfile.name || "CareMind Admin";
+            const email = adminProfile.email || "admin@caremind.com";
+            const role = adminProfile.role || "System Administrator";
+            const dept = adminProfile.department || "Clinical AI Operations";
+            const contactEmail = adminProfile.contactEmail || email;
+            const lastLogin = adminProfile.lastLogin ? new Date(adminProfile.lastLogin).toLocaleString() : "Active now";
+            const initial = name.charAt(0).toUpperCase();
+
+            document.getElementById("headerAdminAvatar").textContent = initial;
+            document.getElementById("headerAdminName").textContent = name;
+            document.getElementById("headerAdminRole").textContent = role;
+
+            document.getElementById("modalAdminAvatar").textContent = initial;
+            document.getElementById("modalAdminName").textContent = name;
+            document.getElementById("modalAdminEmail").textContent = email;
+            document.getElementById("viewAdminRole").textContent = role;
+            document.getElementById("viewAdminDept").textContent = dept;
+            document.getElementById("viewAdminContactEmail").textContent = contactEmail;
+            document.getElementById("viewAdminLastLogin").textContent = lastLogin;
+
+            const miniEl = document.getElementById("modalMiniActivity");
+            const recent = allActivities.slice(0, 3);
+            miniEl.innerHTML = recent.length
+                ? recent.map(a => `
+                    <div class="flex items-center justify-between gap-2 border-b border-gray-200/70 dark:border-slate-800/70 pb-1.5 last:border-0 last:pb-0">
+                        <span class="truncate"><strong class="text-gray-800 dark:text-slate-200">${a.action}:</strong> ${a.details}</span>
+                        <span class="text-[10px] text-gray-400 whitespace-nowrap">${new Date(a.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                    </div>
+                `).join("")
+                : `<p class="text-gray-400 italic">No recent activity recorded.</p>`;
+        }
+
+        function openAdminProfileModal() {
+            renderAdminProfile();
+            toggleAdminEdit(false);
+            document.getElementById("adminProfileModal").classList.remove("hidden");
+        }
+
+        function closeAdminProfileModal() {
+            document.getElementById("adminProfileModal").classList.add("hidden");
+        }
+
+        function toggleAdminEdit(isEditing) {
+            document.getElementById("adminProfileView").classList.toggle("hidden", isEditing);
+            document.getElementById("adminProfileEdit").classList.toggle("hidden", !isEditing);
+
+            if (isEditing) {
+                document.getElementById("editAdminName").value = adminProfile.name || "CareMind Admin";
+                document.getElementById("editAdminRole").value = adminProfile.role || "System Administrator";
+                document.getElementById("editAdminDept").value = adminProfile.department || "Clinical AI Operations";
+                document.getElementById("editAdminContactEmail").value = adminProfile.contactEmail || adminProfile.email || "admin@caremind.com";
+            }
+        }
+
+        async function saveAdminProfile() {
+            const btn = document.getElementById("saveAdminProfileBtn");
+            btn.disabled = true;
+            btn.textContent = "Saving...";
+
+            try {
+                const res = await fetch(`${API_BASE}/api/admin/profile`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        name: document.getElementById("editAdminName").value.trim() || "CareMind Admin",
+                        role: document.getElementById("editAdminRole").value.trim() || "System Administrator",
+                        department: document.getElementById("editAdminDept").value.trim() || "Clinical AI Operations",
+                        contactEmail: document.getElementById("editAdminContactEmail").value.trim() || "admin@caremind.com"
+                    })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    await loadAllData();
+                    toggleAdminEdit(false);
+                }
+            } catch (err) {
+                alert("Failed to save admin profile.");
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Save Profile";
+            }
+        }
+
+        // ==================== USERS, SESSIONS & ACTIVITY ====================
+
+        function renderUsers() {
+            const query = document.getElementById("userSearch").value.toLowerCase();
+            const filtered = allUsers.filter(u =>
+                (u.name || "").toLowerCase().includes(query) ||
+                (u.email || "").toLowerCase().includes(query) ||
+                (u.conditions || "").toLowerCase().includes(query)
+            );
+
+            const tbody = document.getElementById("usersTableBody");
+            tbody.innerHTML = filtered.map(u => `
+                <tr class="hover:bg-gray-100/80 dark:hover:bg-slate-800/40 transition-colors">
+                    <td class="py-3 px-3 font-medium">${u.name || "—"}</td>
+                    <td class="py-3 px-3 text-gray-600 dark:text-slate-300">${u.email || "—"}</td>
+                    <td class="py-3 px-3 text-gray-500 dark:text-slate-400">${u.age || "?"} / ${u.gender || "?"}</td>
+                    <td class="py-3 px-3 text-gray-600 dark:text-slate-300">${u.conditions || "None"}</td>
+                    <td class="py-3 px-3 text-gray-500 dark:text-slate-400 text-xs">${u.createdAt ? new Date(u.createdAt).toLocaleDateString() : "—"}</td>
+                    <td class="py-3 px-3 text-right">
+                        <button onclick="deleteUser('${u.id}')"
+                            class="text-xs px-3 py-1 rounded bg-red-500/10 hover:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-500/30">
+                            Delete
+                        </button>
+                    </td>
+                </tr>
+            `).join("") || `<tr><td colspan="6" class="py-6 text-center text-gray-400 dark:text-slate-500">No users found.</td></tr>`;
+        }
+
+        function renderSessions() {
+            const tbody = document.getElementById("sessionsTableBody");
+            tbody.innerHTML = allSessions.map((s, idx) => `
+                <tr class="hover:bg-gray-100/80 dark:hover:bg-slate-800/40 transition-colors">
+                    <td class="py-3 px-3 font-medium">${s.title || "Untitled"}</td>
+                    <td class="py-3 px-3 text-gray-500 dark:text-slate-400 text-xs">${s.userId || "—"}</td>
+                    <td class="py-3 px-3 text-gray-600 dark:text-slate-300">${(s.messages || []).length}</td>
+                    <td class="py-3 px-3 text-gray-500 dark:text-slate-400 text-xs">${s.updatedAt ? new Date(s.updatedAt).toLocaleString() : "—"}</td>
+                    <td class="py-3 px-3 text-right space-x-2">
+                        <button onclick="viewSession(${idx})"
+                            class="text-xs px-3 py-1 rounded bg-blue-500/10 dark:bg-cyan-500/10 hover:bg-blue-500/20 dark:hover:bg-cyan-500/20 text-blue-600 dark:text-cyan-400 border border-blue-500/30 dark:border-cyan-500/30">
+                            View
+                        </button>
+                        <button onclick="deleteSession('${s.sessionId}')"
+                            class="text-xs px-3 py-1 rounded bg-red-500/10 hover:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-500/30">
+                            Delete
+                        </button>
+                    </td>
+                </tr>
+            `).join("") || `<tr><td colspan="5" class="py-6 text-center text-gray-400 dark:text-slate-500">No consultations found.</td></tr>`;
+        }
+
+        function getCategoryBadge(category) {
+            const map = {
+                Auth: "bg-blue-500/15 text-blue-600 dark:text-cyan-400 border-blue-500/30",
+                User: "bg-red-500/15 text-red-600 dark:text-red-400 border-red-500/30",
+                Consultation: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30",
+                Profile: "bg-purple-500/15 text-purple-600 dark:text-purple-400 border-purple-500/30",
+                System: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30"
+            };
+            const cls = map[category] || "bg-slate-500/15 text-slate-400 border-slate-500/30";
+            return `<span class="text-[11px] px-2.5 py-0.5 rounded-full border font-medium ${cls}">${category || "System"}</span>`;
+        }
+
+        function renderActivities() {
+            document.getElementById("activityCountBadge").textContent = allActivities.length;
+            const filter = document.getElementById("activityFilter").value;
+            const filtered = filter === "ALL" ? allActivities : allActivities.filter(a => a.category === filter);
+
+            const tbody = document.getElementById("activityTableBody");
+            tbody.innerHTML = filtered.map(a => `
+                <tr class="hover:bg-gray-100/80 dark:hover:bg-slate-800/40 transition-colors">
+                    <td class="py-3 px-3">${getCategoryBadge(a.category)}</td>
+                    <td class="py-3 px-3 font-medium">${a.action || "—"}</td>
+                    <td class="py-3 px-3 text-gray-600 dark:text-slate-300">${a.details || "—"}</td>
+                    <td class="py-3 px-3 text-right text-gray-500 dark:text-slate-400 text-xs whitespace-nowrap">
+                        ${a.timestamp ? new Date(a.timestamp).toLocaleString() : "—"}
+                    </td>
+                </tr>
+            `).join("") || `<tr><td colspan="4" class="py-6 text-center text-gray-400 dark:text-slate-500">No activity logs found.</td></tr>`;
+        }
+
+        async function clearActivities() {
+            if (!confirm("Clear all admin activity history?")) return;
+            await fetch(`${API_BASE}/api/admin/activity`, { method: "DELETE" });
+            loadAllData();
+        }
+
+        async function deleteUser(userId) {
+            if (!confirm("Delete this user and all their consultation history?")) return;
+            await fetch(`${API_BASE}/api/admin/users/${userId}`, { method: "DELETE" });
+            loadAllData();
+        }
+
+        async function deleteSession(sessionId) {
+            if (!confirm("Delete this consultation session?")) return;
+            await fetch(`${API_BASE}/api/admin/sessions/${sessionId}`, { method: "DELETE" });
+            loadAllData();
+        }
+
+        async function viewSession(index) {
+            const session = allSessions[index];
+            document.getElementById("modalTitle").textContent = session.title || "Consultation Log";
+            const body = document.getElementById("modalBody");
+
+            body.innerHTML = (session.messages || []).map(m => `
+                <div class="p-3 rounded-lg border ${m.role === 'user'
+                    ? 'bg-gray-100 dark:bg-slate-800/70 border-gray-200 dark:border-slate-700 ml-6'
+                    : 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-500/30 mr-6'}">
+                    <p class="text-xs font-bold uppercase mb-1 ${m.role === 'user' ? 'text-blue-600 dark:text-cyan-400' : 'text-emerald-600 dark:text-emerald-400'}">
+                        ${m.role === 'user' ? 'Patient' : 'CareMind AI'}
+                    </p>
+                    <div class="whitespace-pre-wrap text-gray-800 dark:text-slate-200">${m.content}</div>
+                </div>
+            `).join("");
+
+            document.getElementById("chatModal").classList.remove("hidden");
+
+            await fetch(`${API_BASE}/api/admin/activity`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    action: "Audited Consultation",
+                    details: `Inspected chat session "${session.title || 'Untitled'}"`,
+                    category: "Consultation"
+                })
+            });
+            const actRes = await fetch(`${API_BASE}/api/admin/activity`);
+            allActivities = await actRes.json();
+            renderActivities();
+            renderAdminProfile();
+        }
+
+        function closeModal() {
+            document.getElementById("chatModal").classList.add("hidden");
+        }
+
+        function switchTab(tab) {
+            document.getElementById("usersSection").classList.toggle("hidden", tab !== "users");
+            document.getElementById("sessionsSection").classList.toggle("hidden", tab !== "sessions");
+            document.getElementById("activitySection").classList.toggle("hidden", tab !== "activity");
+
+            const activeClass = "px-4 py-2.5 text-sm font-semibold border-b-2 border-blue-600 dark:border-cyan-400 text-blue-600 dark:text-cyan-400";
+            const inactiveClass = "px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-gray-500 dark:text-slate-400 hover:text-gray-800 dark:hover:text-slate-200";
+
+            document.getElementById("tabUsersBtn").className = tab === "users" ? activeClass : inactiveClass;
+            document.getElementById("tabSessionsBtn").className = tab === "sessions" ? activeClass : inactiveClass;
+            document.getElementById("tabActivityBtn").className = (tab === "activity" ? activeClass : inactiveClass) + " flex items-center gap-2";
+        }
+
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") {
+                closeModal();
+                closeAdminProfileModal();
+            }
+        });
+    </script>
+</body>
+</html>
